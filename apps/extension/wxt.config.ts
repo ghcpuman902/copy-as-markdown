@@ -16,7 +16,7 @@ export default defineConfig({
     name: "Copy as Markdown",
     version: "0.1.0", // x-release-please-version
     description:
-      "Copy selected web content as Markdown, with headings, links, images, tables, and more.",
+      "Select web content, press Option+C (or Alt+C), and paste structured Markdown—links, tables, images—converted locally on your device.",
     author: "Mangle Kuo",
     homepage_url: "https://github.com/ghcpuman902/copy-as-markdown",
     icons: {

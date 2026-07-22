@@ -1,12 +1,16 @@
 # Copy as Markdown
 
-Select web content, press <kbd>Option</kbd>/<kbd>Alt</kbd>+<kbd>C</kbd> (configurable), then paste structured Markdown anywhere. The extension preserves useful document semantics—headings, links, lists, code, images, and tables—while keeping conversion local to the browser.
+Most notes apps, docs, and AI chat inputs accept plain text. When you copy from the web, that is often all they receive—even though the browser also put rich HTML on the clipboard. Headings flatten. Link destinations vanish. Tables become a jumble of lines. Image context disappears.
+
+Copy as Markdown is a selection-first bridge. You choose the fragment that matters; the extension reads the live DOM for that selection and converts it to portable Markdown you can paste anywhere—without sending the page to a server.
+
+Select content on the page, press <kbd>Option</kbd>/<kbd>Alt</kbd>+<kbd>C</kbd> (configurable), then paste structured Markdown anywhere. Conversion runs entirely in your browser when you trigger a copy.
 
 ## Why
 
-Browser copy normally places plain text and rich HTML on the clipboard. Many AI chat inputs and other plaintext destinations accept only the plain-text representation, losing link destinations, table relationships, headings, and image descriptions.
+Browser copy normally places plain text and rich HTML on the clipboard. Many destinations accept only the plain-text representation, losing link destinations, table structure, headings, and image context.
 
-Copy as Markdown is a selection-first bridge: the user chooses the relevant fragment and the extension turns its live DOM structure into portable Markdown.
+Copy as Markdown targets Markdown instead: a plain-text format that still carries structure. The result travels cleanly into notes, docs, GitHub, Slack, or an LLM prompt—without rebuilding layout by hand.
 
 ## Workspace layout
 
@@ -19,11 +23,21 @@ The converter package stays `private: true` in this repository. Publishing it to
 
 ## Context-aware conversion
 
+Different workflows need different trade-offs. Choose a profile in the options page, or fine-tune image, link, and source-note behaviour.
+
+| Profile | Behaviour |
+| --- | --- |
+| AI-ready (default) | Cleans tracking/redirect URLs, resolves relative links, keeps selections lean for LLM context |
+| Faithful Markdown | Minimal normalisation; preserves safe URLs and images closely |
+| Referenced clip | AI-ready cleanup plus an explicit source citation on every copy |
+
 - Resolves relative links, removes unsafe links, and (in AI-ready mode) reduces common tracking/redirect URLs.
 - Excludes safely identifiable non-visible content.
-- Preserves normal images when inexpensive; summarizes low-priority image URLs when a selection would otherwise consume excessive AI context.
-- Adds a source note when links or images were materially transformed (or always, in referenced mode).
+- Preserves meaningful images when practical; summarises low-priority image URLs when a selection would otherwise bloat AI context.
+- Adds a source note when links or images were materially transformed (or always, in referenced mode)—never a silent lossy copy.
 - Emits Markdown tables for simple semantic tables and a readable row-list fallback for merged or irregular tables.
+
+GitHub Flavoured Markdown support includes strikethrough, task lists, and improved table handling for common web content.
 
 ## Scope
 
