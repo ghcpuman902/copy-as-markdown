@@ -2,6 +2,8 @@ import { defineConfig } from "wxt";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
+  // Visible in Chrome "Load unpacked" (macOS hides dot-folders like `.output`).
+  outDir: "dist",
   srcDir: "src",
   entrypointsDir: "entrypoints",
   vite: () => ({

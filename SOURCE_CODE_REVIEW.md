@@ -9,7 +9,7 @@ pnpm install --frozen-lockfile
 pnpm build:firefox
 ```
 
-Unpacked output: `apps/extension/.output/firefox-mv3`
+Unpacked output: `apps/extension/dist/firefox-mv3`
 
 Zip for AMO:
 
@@ -42,5 +42,5 @@ to a remote server. Manifest declares
 ```sh
 pnpm verify
 pnpm build:firefox
-pnpm --filter @copy-as-markdown/extension exec web-ext lint --source-dir .output/firefox-mv3
+pnpm --filter @copy-as-markdown/extension exec web-ext lint --source-dir dist/firefox-mv3
 ```

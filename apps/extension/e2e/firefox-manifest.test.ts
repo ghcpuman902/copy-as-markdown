@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const firefoxOutput = join(here, "../.output/firefox-mv3/manifest.json");
+const firefoxOutput = join(here, "../dist/firefox-mv3/manifest.json");
 
 describe("firefox build smoke", () => {
   it("exposes an MV3 gecko manifest with the stable extension id", () => {

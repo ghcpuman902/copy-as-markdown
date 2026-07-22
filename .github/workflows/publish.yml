@@ -25,17 +25,17 @@ jobs:
         with:
           name: browser-packages
           path: |
-            apps/extension/.output/*-mv3.zip
-            apps/extension/.output/chrome-mv3
-            apps/extension/.output/firefox-mv3
-            apps/extension/.output/safari-mv3
+            apps/extension/dist/*-mv3.zip
+            apps/extension/dist/chrome-mv3
+            apps/extension/dist/firefox-mv3
+            apps/extension/dist/safari-mv3
       - name: Attach zips to GitHub Release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           shopt -s nullglob
-          files=(apps/extension/.output/*.zip)
+          files=(apps/extension/dist/*.zip)
           if [ ${#files[@]} -gt 0 ]; then
             gh release upload "${{ github.event.release.tag_name }}" "${files[@]}" --clobber
           fi

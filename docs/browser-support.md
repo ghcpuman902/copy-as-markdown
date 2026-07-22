@@ -2,9 +2,9 @@
 
 | Browser | Build | Runtime status |
 | --- | --- | --- |
-| Chrome / Chromium | `pnpm build:chrome` → `.output/chrome-mv3` | Supported (primary) |
-| Firefox | `pnpm build:firefox` → `.output/firefox-mv3` | Supported when `web-ext lint` is clean and smoke-tested |
-| Safari | `pnpm build:safari` → `.output/safari-mv3` | **Gated** — build ≠ support; see `docs/safari-smoke.md` |
+| Chrome / Chromium | `pnpm build:chrome` → `dist/chrome-mv3` | Supported (primary) |
+| Firefox | `pnpm build:firefox` → `dist/firefox-mv3` | Supported when `web-ext lint` is clean and smoke-tested |
+| Safari | `pnpm build:safari` → `dist/safari-mv3` | **Gated** — build ≠ support; see `docs/safari-smoke.md` |
 
 All targets are Manifest V3. Firefox builds use `--mv3`. Stable Gecko ID:
 `copy-as-markdown@manglekuo.com`.

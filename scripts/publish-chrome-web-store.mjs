@@ -44,7 +44,7 @@ const resolveZipPath = () => {
   if (CWS_ZIP_PATH) {
     return CWS_ZIP_PATH;
   }
-  const outputDir = join(process.cwd(), "apps/extension/.output");
+  const outputDir = join(process.cwd(), "apps/extension/dist");
   const zip = readdirSync(outputDir).find(
     (name) => name.includes("chrome") && name.endsWith(".zip")
   );

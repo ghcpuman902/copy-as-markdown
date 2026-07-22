@@ -14,7 +14,7 @@
     "test": "tsx --test src/**/*.test.ts",
     "test:e2e": "tsx --test e2e/**/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "lint:firefox": "wxt build -b firefox --mv3 && web-ext lint --source-dir .output/firefox-mv3",
+    "lint:firefox": "wxt build -b firefox --mv3 && web-ext lint --source-dir dist/firefox-mv3",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

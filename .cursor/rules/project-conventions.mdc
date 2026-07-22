@@ -6,6 +6,7 @@ alwaysApply: true
 # Copy as Markdown conventions
 
 - Use `pnpm`; do not add or update `package-lock.json` or `yarn.lock`.
+- Do not add new `pnpm` scripts without assessing necessity. Keep root `package.json` scripts minimal and readable; prefer README/docs for one-off paths or commands. Add a script only when it encodes a non-trivial, repeated workflow that existing scripts cannot cover (for example `verify`, `package:all`).
 - Before handing off a substantive change, run `pnpm verify` (typecheck, tests, Chrome build). Also run `pnpm test:e2e` and `pnpm build:firefox` when touching adapters or packaging. Run `pnpm audit --audit-level=high` when dependencies change.
 - Workspace layout: `apps/extension` (WXT MV3 app) and `packages/converter` (private, portable conversion core). Do not publish the converter to npm from this repository.
 - Keep the conversion core free of browser-extension APIs. Browser selection, keyboard commands, clipboard access, and browser settings belong in `apps/extension/src/browser` adapters.

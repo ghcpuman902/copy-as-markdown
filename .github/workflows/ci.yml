@@ -38,11 +38,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:firefox
-      - run: pnpm --filter @copy-as-markdown/extension exec web-ext lint --source-dir .output/firefox-mv3
+      - run: pnpm --filter @copy-as-markdown/extension exec web-ext lint --source-dir dist/firefox-mv3
       - uses: actions/upload-artifact@v4
         with:
           name: firefox-mv3
-          path: apps/extension/.output/firefox-mv3
+          path: apps/extension/dist/firefox-mv3
 
   safari-build:
     name: Safari MV3 build (artifact only)
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: safari-mv3
-          path: apps/extension/.output/safari-mv3
+          path: apps/extension/dist/safari-mv3
       - name: Safari smoke reminder
         run: |
           echo "Safari support is gated. Follow docs/safari-smoke.md before claiming support."

@@ -42,7 +42,7 @@ pnpm lint                   # Firefox web-ext lint
 pnpm package:all            # Chrome + Firefox zips
 ```
 
-Load the unpacked build from `apps/extension/.output/chrome-mv3` (or `firefox-mv3` / `safari-mv3`).
+Load the unpacked build from `apps/extension/dist/chrome-mv3` (or `firefox-mv3` / `safari-mv3`). Run `pnpm build:chrome` first — `dist/` is gitignored build output, not source.
 
 Open the options page to configure conversion profiles, image/link handling, source notes, and page vs browser-managed shortcuts.
 

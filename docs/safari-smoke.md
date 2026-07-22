@@ -13,7 +13,7 @@ and for any native messaging. See `docs/releasing.md`.
 ## Temporary extension load
 
 1. `pnpm build:safari`
-2. Load `apps/extension/.output/safari-mv3` via App Store Connect’s Safari Web
+2. Load `apps/extension/dist/safari-mv3` via App Store Connect’s Safari Web
    Extension Packager, or convert/load with Xcode
    (`xcrun safari-web-extension-converter`) for local debugging.
 3. Enable the extension in Safari Settings → Extensions.
