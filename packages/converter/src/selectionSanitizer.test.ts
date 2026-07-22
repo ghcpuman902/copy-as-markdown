@@ -244,7 +244,7 @@ describe("convertHTMLToMarkdown", () => {
     });
 
     assert.ok(result);
-    assert.match(result.markdown, /\| \*\*Name\*\* \| \*\*Val\\\|ue\*\* \|/);
+    assert.match(result.markdown, /\| Name \| Val\\\|ue \|/);
     assert.match(result.markdown, /\| --- \| --- \|/);
     assert.match(result.markdown, /\| Ada \| 1\\\|2 \|/);
   });
@@ -367,7 +367,7 @@ describe("convertHTMLToMarkdown", () => {
     });
 
     assert.ok(tableResult);
-    assert.match(tableResult.markdown, /\| \*\*API\*\* \| \*\*Lifetime\*\* \|/);
+    assert.match(tableResult.markdown, /\| API \| Lifetime \|/);
     assert.match(tableResult.markdown, /\| --- \| --- \| --- \| --- \|/);
     assert.match(
       tableResult.markdown,
@@ -382,7 +382,7 @@ describe("convertHTMLToMarkdown", () => {
 
     assert.ok(codeResult);
     assert.match(codeResult.markdown, /`localStorage\.setItem\(\)`/);
-    assert.match(codeResult.markdown, /```\nconst saveDraft/);
+    assert.match(codeResult.markdown, /```javascript\nconst saveDraft/);
     assert.match(codeResult.markdown, /Keep intentional code indentation unchanged/);
   });
 

@@ -46,6 +46,16 @@ Load the unpacked build from `apps/extension/.output/chrome-mv3` (or `firefox-mv
 
 Open the options page to configure conversion profiles, image/link handling, source notes, and page vs browser-managed shortcuts.
 
+## Verification
+
+Tier-1 GFM round-trip coverage is enforced by deterministic tests in `packages/converter/test/gfm/`:
+
+- Construct fixtures for CommonMark and GFM extensions
+- A curated spec corpus (`spec-examples.json`, 67 included examples)
+- GitHub-only renderer fallback contracts (alerts, math, Mermaid, footnotes, emoji, mentions)
+
+Run `pnpm test` in the converter package or `pnpm verify` at the repo root.
+
 ## Docs
 
 - [CONTRIBUTING.md](./CONTRIBUTING.md)

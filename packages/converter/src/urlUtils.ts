@@ -151,6 +151,10 @@ export const sanitizeHref = (
     return { href: null, changed: true, reason: "empty-hash" };
   }
 
+  if (trimmed.startsWith("#") && trimmed.length > 1 && mode === "preserve-safe") {
+    return { href: trimmed, changed: false };
+  }
+
   if (isUnsafeScheme(trimmed)) {
     return { href: null, changed: true, reason: "unsafe" };
   }
@@ -174,9 +178,14 @@ export const sanitizeHref = (
     }
 
     if (mode === "preserve-safe") {
+      const href = parsed.toString();
+      const stripTrailingSlash = (value: string): string => value.replace(/\/$/, "");
+      const onlyTrailingSlash =
+        stripTrailingSlash(href) === stripTrailingSlash(trimmed) && href !== trimmed;
+
       return {
-        href: parsed.toString(),
-        changed,
+        href,
+        changed: changed && !onlyTrailingSlash,
         reason,
       };
     }

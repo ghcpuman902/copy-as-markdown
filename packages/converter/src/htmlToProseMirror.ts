@@ -1,4 +1,11 @@
-import { DOMParser, Schema, Node as ProseMirrorNode } from "prosemirror-model";
+import {
+  DOMParser,
+  Schema,
+  Node as ProseMirrorNode,
+  type DOMOutputSpec,
+  type MarkSpec,
+  type NodeSpec,
+} from "prosemirror-model";
 import { schema } from "prosemirror-schema-basic";
 import { addListNodes } from "prosemirror-schema-list";
 import {
@@ -17,6 +24,7 @@ import {
   type PageContext,
   type SanitizeReport,
 } from "./selectionSanitizer";
+import { applyGithubExtrasFallbacks } from "./githubExtrasFallbacks";
 
 export type ConversionContext = PageContext & {
   imageSizes?: Map<HTMLImageElement, { width: number; height: number }>;
@@ -28,8 +36,59 @@ export type ConversionResult = {
   report: SanitizeReport;
 };
 
-const mySchema = new Schema({
-  nodes: addListNodes(schema.spec.nodes, "paragraph block*", "block").append(
+const strikethroughMark: MarkSpec = {
+  parseDOM: [{ tag: "del" }, { tag: "s" }, { tag: "strike" }],
+  toDOM() {
+    return ["del", 0] as DOMOutputSpec;
+  },
+};
+
+const getCodeBlockParams = (dom: HTMLElement): string => {
+  const code = dom.querySelector("code");
+  const className = code?.getAttribute("class") || "";
+  const match = className.match(/(?:^|\s)language-([\w-]+)(?:\s|$)/);
+  return match?.[1] || "";
+};
+
+const baseListNodes = addListNodes(schema.spec.nodes, "paragraph block*", "block");
+const baseListItem = baseListNodes.get("list_item") as NodeSpec;
+const baseCodeBlock = baseListNodes.get("code_block") as NodeSpec;
+
+const extendedNodes = baseListNodes
+  .update("list_item", {
+    ...baseListItem,
+    attrs: {
+      checked: { default: null },
+    },
+    parseDOM: [
+      {
+        tag: "li",
+        getAttrs(dom: HTMLElement) {
+          const checkbox = dom.querySelector('input[type="checkbox"]');
+          if (!checkbox) {
+            return { checked: null };
+          }
+          return { checked: (checkbox as HTMLInputElement).checked };
+        },
+      },
+    ],
+  })
+  .update("code_block", {
+    ...baseCodeBlock,
+    attrs: {
+      params: { default: "" },
+    },
+    parseDOM: [
+      {
+        tag: "pre",
+        preserveWhitespace: "full",
+        getAttrs(dom: HTMLElement) {
+          return { params: getCodeBlockParams(dom) };
+        },
+      },
+    ],
+  })
+  .append(
     tableNodes({
       tableGroup: "block",
       cellContent: "block+",
@@ -48,8 +107,11 @@ const mySchema = new Schema({
         },
       },
     })
-  ),
-  marks: schema.spec.marks,
+  );
+
+const mySchema = new Schema({
+  nodes: extendedNodes,
+  marks: schema.spec.marks.addToEnd("strikethrough", strikethroughMark),
 });
 
 const escapeTableCellText = (value: string): string => {
@@ -68,6 +130,8 @@ const serializeTableText = (node: ProseMirrorNode): string => {
       output = `*${output}*`;
     } else if (mark.type.name === "link") {
       output = `[${output}](${mark.attrs.href})`;
+    } else if (mark.type.name === "strikethrough") {
+      output = `~~${output}~~`;
     }
   }
 
@@ -147,9 +211,26 @@ const serializeTableAsList = (state: MarkdownSerializerState, table: ProseMirror
   state.write("\n");
 };
 
+const getTaskListPrefix = (node: ProseMirrorNode, index: number): string => {
+  const child = node.child(index);
+  if (child.attrs.checked === true) {
+    return "- [x] ";
+  }
+  if (child.attrs.checked === false) {
+    return "- [ ] ";
+  }
+  return "- ";
+};
+
 const customMarkdownSerializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
+    bullet_list(state: MarkdownSerializerState, node: ProseMirrorNode) {
+      state.renderList(node, "  ", (index) => getTaskListPrefix(node, index));
+    },
+    list_item(state: MarkdownSerializerState, node: ProseMirrorNode) {
+      state.renderContent(node);
+    },
     table(state: MarkdownSerializerState, node: ProseMirrorNode) {
       if (tableHasIrregularSpans(node)) {
         serializeTableAsList(state, node);
@@ -182,11 +263,13 @@ const customMarkdownSerializer = new MarkdownSerializer(
       state.write(serializeTableCellContent(node));
     },
     table_header(state: MarkdownSerializerState, node: ProseMirrorNode) {
-      const text = serializeTableCellContent(node);
-      state.write(text ? `**${text}**` : "");
+      state.write(serializeTableCellContent(node));
     },
   },
-  defaultMarkdownSerializer.marks
+  {
+    ...defaultMarkdownSerializer.marks,
+    strikethrough: { open: "~~", close: "~~", mixable: true, expelEnclosingWhitespace: true },
+  }
 );
 
 const hasConvertibleContent = (root: HTMLElement): boolean => {
@@ -206,6 +289,8 @@ export const convertHTMLToMarkdown = async (
       return null;
     }
 
+    applyGithubExtrasFallbacks(htmlDOM);
+
     const page: PageContext = {
       pageUrl: context?.pageUrl || "about:blank",
       pageTitle: context?.pageTitle || "",
@@ -220,7 +305,9 @@ export const convertHTMLToMarkdown = async (
     );
     const domParser = DOMParser.fromSchema(mySchema);
     const prosemirrorDoc = domParser.parse(root);
-    let markdownOutput = customMarkdownSerializer.serialize(prosemirrorDoc).trim();
+    let markdownOutput = customMarkdownSerializer
+      .serialize(prosemirrorDoc, { tightLists: true })
+      .trim();
 
     const sourceNote = buildSourceNote(page, report, options.sourceNoteMode);
     if (sourceNote) {
