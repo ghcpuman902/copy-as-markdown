@@ -1,0 +1,22 @@
+<!-- Original fixture based on common developer documentation structures. CC0-1.0. -->
+<article>
+  <h1>Save a draft</h1>
+  <ol>
+    <li>
+      Read the editor value.
+      <ul>
+        <li>
+          Trim leading whitespace.
+          <ul>
+            <li>Keep intentional code indentation unchanged.</li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+    <li>Store the normalized value.</li>
+  </ol>
+  <p>Use <code>localStorage.setItem()</code> for a small, synchronous draft.</p>
+  <pre><code class="language-javascript">const saveDraft = (value) => {
+  localStorage.setItem("draft", value.trim());
+};</code></pre>
+</article>

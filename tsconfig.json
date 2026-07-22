@@ -13,26 +13,19 @@
     "incremental": true,
     "module": "ESNext",
     "esModuleInterop": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "preserve",
     "outDir": "./dist",
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ]
+    "types": ["chrome", "node"]
   },
   "include": [
-    "next-env.d.ts",
-    ".next/types/**/*.ts",
-    "**/*.ts",
-    "**/*.tsx",
     "src/**/*.ts"
   ],
   "exclude": [
     "node_modules",
+    "dist",
     "**/*.json"
   ]
 }

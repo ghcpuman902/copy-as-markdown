@@ -3,29 +3,50 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "type": "module",
+  "packageManager": "pnpm@10.34.3",
   "scripts": {
-    "build": "tsup src --out-dir dist --format esm --clean",
+    "build": "tsup --config tsup.config.ts",
     "postbuild": "node copyImages.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "tsx --test src/**/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm typecheck && pnpm test && pnpm build",
+    "audit": "pnpm audit --audit-level=high",
+    "release:check": "pnpm verify && pnpm audit --audit-level=high && pnpm pack --dry-run",
+    "prepack": "pnpm verify"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "chrome-types": "^0.1.320",
-    "jsdom": "^25.0.1",
-    "prosemirror-markdown": "^1.13.1",
-    "prosemirror-model": "^1.23.0",
-    "prosemirror-schema-basic": "^1.2.3",
-    "prosemirror-schema-list": "^1.4.1",
-    "prosemirror-tables": "^1.6.1"
+    "chrome-types": "^0.1.435",
+    "prosemirror-markdown": "^1.13.5",
+    "prosemirror-model": "^1.25.11",
+    "prosemirror-schema-basic": "^1.2.4",
+    "prosemirror-schema-list": "^1.5.1",
+    "prosemirror-tables": "^1.8.5"
   },
   "devDependencies": {
-    "@types/chrome": "^0.0.280",
-    "@types/jsdom": "^21.1.7",
-    "@types/node": "22.9.0",
-    "esbuild": "^0.24.0",
-    "tsup": "^8.3.5",
-    "typescript": "5.6.3"
+    "@types/chrome": "^0.2.2",
+    "@types/node": "^26.1.1",
+    "esbuild": "^0.28.1",
+    "happy-dom": "^20.0.10",
+    "tsx": "^4.20.5",
+    "tsup": "^8.5.1",
+    "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "brace-expansion": ">=2.1.2",
+      "esbuild": ">=0.28.1",
+      "glob": ">=10.5.0",
+      "linkify-it": "^5.0.2",
+      "markdown-it": ">=14.2.0",
+      "minimatch": ">=9.0.7",
+      "nanoid": ">=3.3.8",
+      "picomatch": ">=4.0.4",
+      "postcss": ">=8.5.10",
+      "rollup": ">=4.59.0"
+    }
   }
 }

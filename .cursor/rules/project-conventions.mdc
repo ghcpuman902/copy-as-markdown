@@ -1,0 +1,16 @@
+---
+description: Project-wide conventions for the context-aware Markdown converter
+alwaysApply: true
+---
+
+# Copy as Markdown conventions
+
+- Use `pnpm`; do not add or update `package-lock.json` or `yarn.lock`.
+- Before handing off a substantive change, run `pnpm typecheck`, `pnpm test`, and `pnpm build`. Run `pnpm audit --audit-level=high` when dependencies change.
+- Keep the conversion core free of browser-extension APIs. Browser selection, keyboard commands, clipboard access, and browser settings belong in adapters.
+- Preserve the product boundary: this is a selection-first, local Markdown clipper—not reader mode, a crawler, or a full-page archive.
+- Sanitization must be deterministic. Keep meaningful visible content, remove only well-defined unsafe or non-visible content, and represent omitted meaningful media with explicit placeholders.
+- When output is materially summarized or URLs are cleaned, retain a source note. Never silently turn a lossy transformation into a faithful-looking copy.
+- Prefer valid Markdown. For structures Markdown cannot represent faithfully (for example merged-cell tables), use an explicit, readable fallback.
+- Add or update deterministic fixture-based tests for conversion-policy changes. Do not depend on a live webpage at test runtime.
+- Maintain Chromium Manifest V3 compatibility. Keep browser-specific APIs behind a small adapter so Firefox and Safari support remains feasible.

@@ -1,106 +1,234 @@
-import { DOMParser, Schema, Node as ProseMirrorNode, type Node } from "prosemirror-model";
+import { DOMParser, Schema, Node as ProseMirrorNode } from "prosemirror-model";
 import { schema } from "prosemirror-schema-basic";
 import { addListNodes } from "prosemirror-schema-list";
-import { MarkdownSerializer, defaultMarkdownSerializer, MarkdownSerializerState } from "prosemirror-markdown";
+import {
+  MarkdownSerializer,
+  defaultMarkdownSerializer,
+  MarkdownSerializerState,
+} from "prosemirror-markdown";
 import { tableNodes } from "prosemirror-tables";
+import {
+  buildSourceNote,
+  sanitizeSelection,
+  type PageContext,
+  type SanitizeReport,
+} from "./selectionSanitizer";
 
-// TODOS
-// - for links try to convert relative links to absolute links 
-// e.g. 
-// ## [Useful Links](#useful-links) -> https://nextjs.org/docs/messages/version-staleness#useful-links
-// * [Upgrade guide](/docs/pages/building-your-application/upgrading) https://nextjs.org/docs/pages/building-your-application/upgrading
-// - 
+export type ConversionContext = PageContext & {
+  imageSizes?: Map<HTMLImageElement, { width: number; height: number }>;
+};
 
+export type ConversionResult = {
+  markdown: string;
+  report: SanitizeReport;
+};
 
-// Define the custom schema
 const mySchema = new Schema({
-    nodes: addListNodes(schema.spec.nodes, "paragraph block*", "block")
-        .append(tableNodes({
-            tableGroup: "block", cellContent: "block+",
-            cellAttributes: {
-                background: {
-                    default: null,
-                    getFromDOM(dom: HTMLElement) {
-                        return dom.style.backgroundColor || null;
-                    },
-                    setDOMAttr(value: unknown, attrs: { style?: string }) {
-                        const backgroundColor = value as string | null;
-                        if (backgroundColor)
-                            attrs.style = (attrs.style || '') + `background-color: ${backgroundColor};`;
-                    },
-                },
+  nodes: addListNodes(schema.spec.nodes, "paragraph block*", "block").append(
+    tableNodes({
+      tableGroup: "block",
+      cellContent: "block+",
+      cellAttributes: {
+        background: {
+          default: null,
+          getFromDOM(dom: HTMLElement) {
+            return dom.style.backgroundColor || null;
+          },
+          setDOMAttr(value: unknown, attrs: { style?: string }) {
+            const backgroundColor = value as string | null;
+            if (backgroundColor) {
+              attrs.style = `${attrs.style || ""}background-color: ${backgroundColor};`;
             }
-        })),
-    marks: schema.spec.marks
+          },
+        },
+      },
+    })
+  ),
+  marks: schema.spec.marks,
 });
 
-// Custom Markdown serialization logic for tables
-const customMarkdownSerializer = new MarkdownSerializer(
-    {
-        ...defaultMarkdownSerializer.nodes,
-        table(state: MarkdownSerializerState, node: ProseMirrorNode) {
-            state.write('\n');
-            node.forEach((row, rowIndex) => {
-                state.render(row, node, rowIndex);
-                if (rowIndex === 0) {
-                    // Add a separator line after the header row
-                    state.write('|');
-                    row.forEach(() => {
-                        state.write('---|');
-                    });
-                    state.write('\n');
-                }
-            });
-            state.write('\n');
-        },
-        table_row(state: MarkdownSerializerState, node: ProseMirrorNode) {
-            state.write('|');
-            node.forEach((cell, _, i) => {
-                if (i > 0) state.write('|');
-                state.write(' ');
-                state.render(cell, node, i);
-                state.write(' ');
-            });
-            state.write('|\n');
-        },
-        table_cell(state: MarkdownSerializerState, node: ProseMirrorNode) {
-            node.forEach(paragraph => {
-                paragraph.forEach((text, _, i) => {
-                    state.render(text, paragraph, i);
-                });
-            });
-        },
-        table_header(state: MarkdownSerializerState, node: ProseMirrorNode) {
-            state.write('**');
-            node.forEach(paragraph => {
-                paragraph.forEach((text, _, i) => {
-                    state.render(text, paragraph, i);
-                });
-            });
-            state.write('**');
+const escapeTableCellText = (value: string): string => {
+  return value.replace(/\|/g, "\\|").replace(/\n+/g, " ").trim();
+};
+
+const serializeTableText = (node: ProseMirrorNode): string => {
+  let output = node.text || "";
+
+  for (const mark of node.marks) {
+    if (mark.type.name === "code") {
+      output = `\`${output}\``;
+    } else if (mark.type.name === "strong") {
+      output = `**${output}**`;
+    } else if (mark.type.name === "em") {
+      output = `*${output}*`;
+    } else if (mark.type.name === "link") {
+      output = `[${output}](${mark.attrs.href})`;
+    }
+  }
+
+  return output;
+};
+
+const serializeTableCellContent = (cell: ProseMirrorNode): string => {
+  const blocks: string[] = [];
+
+  cell.forEach((block) => {
+    const tokens: string[] = [];
+    block.descendants((node) => {
+      if (node.isText) {
+        tokens.push(serializeTableText(node));
+      } else if (node.type.name === "image") {
+        tokens.push(`![${node.attrs.alt || ""}](${node.attrs.src})`);
+      } else if (node.type.name === "hard_break") {
+        tokens.push("<br>");
+      }
+      return true;
+    });
+
+    const text = tokens.join("").trim();
+    if (text) {
+      blocks.push(text);
+    }
+  });
+
+  return escapeTableCellText(blocks.join(" <br> "));
+};
+
+const rowHasHeaderCells = (row: ProseMirrorNode): boolean => {
+  let hasHeader = false;
+  row.forEach((cell) => {
+    if (cell.type.name === "table_header") {
+      hasHeader = true;
+    }
+  });
+  return hasHeader;
+};
+
+const tableHasIrregularSpans = (table: ProseMirrorNode): boolean => {
+  let irregular = false;
+  table.forEach((row) => {
+    row.forEach((cell) => {
+      const colspan = Number(cell.attrs.colspan || 1);
+      const rowspan = Number(cell.attrs.rowspan || 1);
+      if (colspan > 1 || rowspan > 1) {
+        irregular = true;
+      }
+    });
+  });
+  return irregular;
+};
+
+const serializeTableAsList = (state: MarkdownSerializerState, table: ProseMirrorNode): void => {
+  state.write("\n");
+  table.forEach((row, _, rowIndex) => {
+    const cells: string[] = [];
+    row.forEach((cell) => {
+      const pieces: string[] = [];
+      cell.descendants((node) => {
+        if (node.isText && node.text) {
+          pieces.push(node.text);
         }
+        return true;
+      });
+      const text = escapeTableCellText(pieces.join(" "));
+      if (text) {
+        cells.push(text);
+      }
+    });
+    if (cells.length > 0) {
+      state.write(`- Row ${rowIndex + 1}: ${cells.join(" | ")}\n`);
+    }
+  });
+  state.write("\n");
+};
+
+const customMarkdownSerializer = new MarkdownSerializer(
+  {
+    ...defaultMarkdownSerializer.nodes,
+    table(state: MarkdownSerializerState, node: ProseMirrorNode) {
+      if (tableHasIrregularSpans(node)) {
+        serializeTableAsList(state, node);
+        return;
+      }
+
+      state.write("\n");
+      node.forEach((row, _, rowIndex) => {
+        state.render(row, node, rowIndex);
+        if (rowIndex === 0 && rowHasHeaderCells(row)) {
+          state.write("|");
+          row.forEach(() => {
+            state.write(" --- |");
+          });
+          state.write("\n");
+        }
+      });
+      state.write("\n");
     },
-    defaultMarkdownSerializer.marks
+    table_row(state: MarkdownSerializerState, node: ProseMirrorNode) {
+      state.write("|");
+      node.forEach((cell, _, i) => {
+        state.write(" ");
+        state.render(cell, node, i);
+        state.write(" |");
+      });
+      state.write("\n");
+    },
+    table_cell(state: MarkdownSerializerState, node: ProseMirrorNode) {
+      state.write(serializeTableCellContent(node));
+    },
+    table_header(state: MarkdownSerializerState, node: ProseMirrorNode) {
+      const text = serializeTableCellContent(node);
+      state.write(text ? `**${text}**` : "");
+    },
+  },
+  defaultMarkdownSerializer.marks
 );
 
+const hasConvertibleContent = (root: HTMLElement): boolean => {
+  const text = (root.textContent || "").replace(/\s+/g, " ").trim();
+  if (text.length > 0) {
+    return true;
+  }
+  return Boolean(root.querySelector("img, table, a, pre, code, ul, ol, li"));
+};
+
 /**
- * Convert HTML content to Markdown.
- * @param {string} htmlDOM - The HTML content to be converted.
- * @returns {Promise<string | null>} - The converted Markdown content.
+ * Convert HTML content to Markdown with context-aware sanitization.
  */
-export async function convertHTMLToMarkdown(htmlDOM: Node): Promise<string | null> {
-    try {
-
-        // Parse DOM to ProseMirror Node using the custom schema
-        const domParser = DOMParser.fromSchema(mySchema);
-        const prosemirrorDoc = domParser.parse(htmlDOM as unknown as HTMLElement);
-
-        // Convert ProseMirror Node to Markdown using the custom serializer
-        const markdownOutput = customMarkdownSerializer.serialize(prosemirrorDoc);
-
-        return markdownOutput;
-    } catch (error) {
-        console.error("Error converting HTML to Markdown:", error);
-        return null;
+export const convertHTMLToMarkdown = async (
+  htmlDOM: HTMLElement | null,
+  context?: ConversionContext
+): Promise<ConversionResult | null> => {
+  try {
+    if (!htmlDOM || !hasConvertibleContent(htmlDOM)) {
+      return null;
     }
-}
+
+    const page: PageContext = {
+      pageUrl: context?.pageUrl || "about:blank",
+      pageTitle: context?.pageTitle || "",
+    };
+
+    const { root, report } = sanitizeSelection(htmlDOM, page, context?.imageSizes);
+    const domParser = DOMParser.fromSchema(mySchema);
+    const prosemirrorDoc = domParser.parse(root);
+    let markdownOutput = customMarkdownSerializer.serialize(prosemirrorDoc).trim();
+
+    const sourceNote = buildSourceNote(page, report);
+    if (sourceNote) {
+      markdownOutput = `${markdownOutput}\n\n${sourceNote}`;
+    }
+
+    if (!markdownOutput) {
+      return null;
+    }
+
+    return {
+      markdown: markdownOutput,
+      report,
+    };
+  } catch (error) {
+    console.error("Error converting HTML to Markdown:", error);
+    return null;
+  }
+};

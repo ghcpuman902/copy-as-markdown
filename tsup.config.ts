@@ -1,19 +1,28 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["src/**/*.ts", "!src/images/**"],
+  entry: ["src/background.ts", "src/content-script.ts", "src/manifest.json"],
   outDir: "dist",
   format: ["esm"],
-  target: 'esnext',
+  target: "esnext",
   splitting: false,
   sourcemap: true,
   clean: true,
   bundle: true,
-  noExternal: ["prosemirror-model", "prosemirror-schema-basic", "prosemirror-schema-list", "prosemirror-markdown", "prosemirror-tables"],
+  outExtension() {
+    return { js: ".mjs" };
+  },
+  noExternal: [
+    "prosemirror-model",
+    "prosemirror-schema-basic",
+    "prosemirror-schema-list",
+    "prosemirror-markdown",
+    "prosemirror-tables",
+  ],
   esbuildOptions(options) {
-    options.loader = { 
+    options.loader = {
       ".json": "copy",
-      ".png": "copy"
+      ".png": "copy",
     };
-  }
+  },
 });

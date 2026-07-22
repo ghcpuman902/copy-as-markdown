@@ -11,8 +11,8 @@ function OrderedMap(content) {
 OrderedMap.prototype = {
   constructor: OrderedMap,
   find: function(key) {
-    for (var i = 0; i < this.content.length; i += 2)
-      if (this.content[i] === key) return i;
+    for (var i2 = 0; i2 < this.content.length; i2 += 2)
+      if (this.content[i2] === key) return i2;
     return -1;
   },
   // :: (string) → ?any
@@ -71,8 +71,8 @@ OrderedMap.prototype = {
   // Call the given function for each key/value pair in the map, in
   // order.
   forEach: function(f) {
-    for (var i = 0; i < this.content.length; i += 2)
-      f(this.content[i], this.content[i + 1]);
+    for (var i2 = 0; i2 < this.content.length; i2 += 2)
+      f(this.content[i2], this.content[i2 + 1]);
   },
   // :: (union<Object, OrderedMap>) → OrderedMap
   // Create a new map by prepending the keys in this map that don't
@@ -96,8 +96,8 @@ OrderedMap.prototype = {
   subtract: function(map2) {
     var result = this;
     map2 = OrderedMap.from(map2);
-    for (var i = 0; i < map2.content.length; i += 2)
-      result = result.remove(map2.content[i]);
+    for (var i2 = 0; i2 < map2.content.length; i2 += 2)
+      result = result.remove(map2.content[i2]);
     return result;
   },
   // :: () → Object
@@ -123,12 +123,12 @@ OrderedMap.from = function(value) {
 };
 var dist_default = OrderedMap;
 
-// node_modules/.pnpm/prosemirror-model@1.23.0/node_modules/prosemirror-model/dist/index.js
+// node_modules/.pnpm/prosemirror-model@1.25.11/node_modules/prosemirror-model/dist/index.js
 function findDiffStart(a, b, pos) {
-  for (let i = 0; ; i++) {
-    if (i == a.childCount || i == b.childCount)
+  for (let i2 = 0; ; i2++) {
+    if (i2 == a.childCount || i2 == b.childCount)
       return a.childCount == b.childCount ? null : pos;
-    let childA = a.child(i), childB = b.child(i);
+    let childA = a.child(i2), childB = b.child(i2);
     if (childA == childB) {
       pos += childA.nodeSize;
       continue;
@@ -136,8 +136,11 @@ function findDiffStart(a, b, pos) {
     if (!childA.sameMarkup(childB))
       return pos;
     if (childA.isText && childA.text != childB.text) {
-      for (let j = 0; childA.text[j] == childB.text[j]; j++)
+      let tA = childA.text, tB = childB.text, j = 0;
+      for (; tA[j] == tB[j]; j++)
         pos++;
+      if (j && j < tA.length && j < tB.length && surrogateHigh(tA.charCodeAt(j - 1)) && surrogateLow(tA.charCodeAt(j)))
+        pos--;
       return pos;
     }
     if (childA.content.size || childB.content.size) {
@@ -161,11 +164,16 @@ function findDiffEnd(a, b, posA, posB) {
     if (!childA.sameMarkup(childB))
       return { a: posA, b: posB };
     if (childA.isText && childA.text != childB.text) {
-      let same = 0, minSize = Math.min(childA.text.length, childB.text.length);
-      while (same < minSize && childA.text[childA.text.length - same - 1] == childB.text[childB.text.length - same - 1]) {
-        same++;
+      let tA = childA.text, tB = childB.text, iA2 = tA.length, iB2 = tB.length;
+      while (iA2 > 0 && iB2 > 0 && tA[iA2 - 1] == tB[iB2 - 1]) {
+        iA2--;
+        iB2--;
         posA--;
         posB--;
+      }
+      if (iA2 && iB2 && iA2 < tA.length && surrogateHigh(tA.charCodeAt(iA2 - 1)) && surrogateLow(tA.charCodeAt(iA2))) {
+        posA++;
+        posB++;
       }
       return { a: posA, b: posB };
     }
@@ -178,6 +186,12 @@ function findDiffEnd(a, b, posA, posB) {
     posB -= size;
   }
 }
+function surrogateLow(ch) {
+  return ch >= 56320 && ch < 57344;
+}
+function surrogateHigh(ch) {
+  return ch >= 55296 && ch < 56320;
+}
 var Fragment = class _Fragment {
   /**
   @internal
@@ -186,8 +200,8 @@ var Fragment = class _Fragment {
     this.content = content;
     this.size = size || 0;
     if (size == null)
-      for (let i = 0; i < content.length; i++)
-        this.size += content[i].nodeSize;
+      for (let i2 = 0; i2 < content.length; i2++)
+        this.size += content[i2].nodeSize;
   }
   /**
   Invoke a callback for all descendant nodes between the given two
@@ -195,9 +209,9 @@ var Fragment = class _Fragment {
   into a node when the callback returns `false`.
   */
   nodesBetween(from, to, f, nodeStart = 0, parent) {
-    for (let i = 0, pos = 0; pos < to; i++) {
-      let child = this.content[i], end = pos + child.nodeSize;
-      if (end > from && f(child, nodeStart + pos, parent || null, i) !== false && child.content.size) {
+    for (let i2 = 0, pos = 0; pos < to; i2++) {
+      let child = this.content[i2], end = pos + child.nodeSize;
+      if (end > from && f(child, nodeStart + pos, parent || null, i2) !== false && child.content.size) {
         let start = pos + 1;
         child.nodesBetween(Math.max(0, from - start), Math.min(child.content.size, to - start), f, nodeStart + start);
       }
@@ -239,13 +253,13 @@ var Fragment = class _Fragment {
       return this;
     if (!this.size)
       return other;
-    let last = this.lastChild, first = other.firstChild, content = this.content.slice(), i = 0;
+    let last = this.lastChild, first = other.firstChild, content = this.content.slice(), i2 = 0;
     if (last.isText && last.sameMarkup(first)) {
       content[content.length - 1] = last.withText(last.text + first.text);
-      i = 1;
+      i2 = 1;
     }
-    for (; i < other.content.length; i++)
-      content.push(other.content[i]);
+    for (; i2 < other.content.length; i2++)
+      content.push(other.content[i2]);
     return new _Fragment(content, this.size + other.size);
   }
   /**
@@ -256,8 +270,8 @@ var Fragment = class _Fragment {
       return this;
     let result = [], size = 0;
     if (to > from)
-      for (let i = 0, pos = 0; pos < to; i++) {
-        let child = this.content[i], end = pos + child.nodeSize;
+      for (let i2 = 0, pos = 0; pos < to; i2++) {
+        let child = this.content[i2], end = pos + child.nodeSize;
         if (end > from) {
           if (pos < from || end > to) {
             if (child.isText)
@@ -315,8 +329,8 @@ var Fragment = class _Fragment {
   eq(other) {
     if (this.content.length != other.content.length)
       return false;
-    for (let i = 0; i < this.content.length; i++)
-      if (!this.content[i].eq(other.content[i]))
+    for (let i2 = 0; i2 < this.content.length; i2++)
+      if (!this.content[i2].eq(other.content[i2]))
         return false;
     return true;
   }
@@ -359,9 +373,9 @@ var Fragment = class _Fragment {
   into this parent node, and its index.
   */
   forEach(f) {
-    for (let i = 0, p = 0; i < this.content.length; i++) {
-      let child = this.content[i];
-      f(child, p, i);
+    for (let i2 = 0, p = 0; i2 < this.content.length; i2++) {
+      let child = this.content[i2];
+      f(child, p, i2);
       p += child.nodeSize;
     }
   }
@@ -386,19 +400,19 @@ var Fragment = class _Fragment {
   position in this fragment. The result object will be reused
   (overwritten) the next time the function is called. @internal
   */
-  findIndex(pos, round = -1) {
+  findIndex(pos) {
     if (pos == 0)
       return retIndex(0, pos);
     if (pos == this.size)
       return retIndex(this.content.length, pos);
     if (pos > this.size || pos < 0)
       throw new RangeError(`Position ${pos} outside of fragment (${this})`);
-    for (let i = 0, curPos = 0; ; i++) {
-      let cur = this.child(i), end = curPos + cur.nodeSize;
+    for (let i2 = 0, curPos = 0; ; i2++) {
+      let cur = this.child(i2), end = curPos + cur.nodeSize;
       if (end >= pos) {
-        if (end == pos || round > 0)
-          return retIndex(i + 1, end);
-        return retIndex(i, curPos);
+        if (end == pos)
+          return retIndex(i2 + 1, end);
+        return retIndex(i2, curPos);
       }
       curPos = end;
     }
@@ -429,7 +443,7 @@ var Fragment = class _Fragment {
       return _Fragment.empty;
     if (!Array.isArray(value))
       throw new RangeError("Invalid input for Fragment.fromJSON");
-    return new _Fragment(value.map(schema3.nodeFromJSON));
+    return _Fragment.fromArray(value.map(schema3.nodeFromJSON));
   }
   /**
   Build a fragment from an array of nodes. Ensures that adjacent
@@ -439,12 +453,12 @@ var Fragment = class _Fragment {
     if (!array.length)
       return _Fragment.empty;
     let joined, size = 0;
-    for (let i = 0; i < array.length; i++) {
-      let node = array[i];
+    for (let i2 = 0; i2 < array.length; i2++) {
+      let node = array[i2];
       size += node.nodeSize;
-      if (i && node.isText && array[i - 1].sameMarkup(node)) {
+      if (i2 && node.isText && array[i2 - 1].sameMarkup(node)) {
         if (!joined)
-          joined = array.slice(0, i);
+          joined = array.slice(0, i2);
         joined[joined.length - 1] = node.withText(joined[joined.length - 1].text + node.text);
       } else if (joined) {
         joined.push(node);
@@ -488,8 +502,8 @@ function compareDeep(a, b) {
   if (array) {
     if (a.length != b.length)
       return false;
-    for (let i = 0; i < a.length; i++)
-      if (!compareDeep(a[i], b[i]))
+    for (let i2 = 0; i2 < a.length; i2++)
+      if (!compareDeep(a[i2], b[i2]))
         return false;
   } else {
     for (let p in a)
@@ -518,19 +532,19 @@ var Mark = class _Mark {
   */
   addToSet(set2) {
     let copy2, placed = false;
-    for (let i = 0; i < set2.length; i++) {
-      let other = set2[i];
+    for (let i2 = 0; i2 < set2.length; i2++) {
+      let other = set2[i2];
       if (this.eq(other))
         return set2;
       if (this.type.excludes(other.type)) {
         if (!copy2)
-          copy2 = set2.slice(0, i);
+          copy2 = set2.slice(0, i2);
       } else if (other.type.excludes(this.type)) {
         return set2;
       } else {
         if (!placed && other.type.rank > this.type.rank) {
           if (!copy2)
-            copy2 = set2.slice(0, i);
+            copy2 = set2.slice(0, i2);
           copy2.push(this);
           placed = true;
         }
@@ -549,17 +563,17 @@ var Mark = class _Mark {
   mark is not in the set, the set itself is returned.
   */
   removeFromSet(set2) {
-    for (let i = 0; i < set2.length; i++)
-      if (this.eq(set2[i]))
-        return set2.slice(0, i).concat(set2.slice(i + 1));
+    for (let i2 = 0; i2 < set2.length; i2++)
+      if (this.eq(set2[i2]))
+        return set2.slice(0, i2).concat(set2.slice(i2 + 1));
     return set2;
   }
   /**
   Test whether this mark is in the given set of marks.
   */
   isInSet(set2) {
-    for (let i = 0; i < set2.length; i++)
-      if (this.eq(set2[i]))
+    for (let i2 = 0; i2 < set2.length; i2++)
+      if (this.eq(set2[i2]))
         return true;
     return false;
   }
@@ -602,8 +616,8 @@ var Mark = class _Mark {
       return true;
     if (a.length != b.length)
       return false;
-    for (let i = 0; i < a.length; i++)
-      if (!a[i].eq(b[i]))
+    for (let i2 = 0; i2 < a.length; i2++)
+      if (!a[i2].eq(b[i2]))
         return false;
     return true;
   }
@@ -652,7 +666,7 @@ var Slice = class _Slice {
   @internal
   */
   insertAt(pos, fragment) {
-    let content = insertInto(this.content, pos + this.openStart, fragment);
+    let content = insertInto(this.content, pos + this.openStart, fragment, this.openStart + 1, this.openEnd + 1);
     return content && new _Slice(content, this.openStart, this.openEnd);
   }
   /**
@@ -723,14 +737,14 @@ function removeRange(content, from, to) {
     throw new RangeError("Removing non-flat range");
   return content.replaceChild(index, child.copy(removeRange(child.content, from - offset - 1, to - offset - 1)));
 }
-function insertInto(content, dist, insert, parent) {
+function insertInto(content, dist, insert, openStart, openEnd, parent) {
   let { index, offset } = content.findIndex(dist), child = content.maybeChild(index);
   if (offset == dist || child.isText) {
-    if (parent && !parent.canReplace(index, index, insert))
+    if (parent && openStart <= 0 && openEnd <= 0 && !parent.canReplace(index, index, insert))
       return null;
     return content.cut(0, dist).append(insert).append(content.cut(dist));
   }
-  let inner = insertInto(child.content, dist - offset - 1, insert);
+  let inner = insertInto(child.content, dist - offset - 1, insert, index == 0 ? openStart - 1 : 0, index == content.childCount - 1 ? openEnd - 1 : 0, child);
   return inner && content.replaceChild(index, child.copy(inner));
 }
 function replace($from, $to, slice) {
@@ -783,13 +797,14 @@ function addRange($start, $end, depth, target) {
       startIndex++;
     }
   }
-  for (let i = startIndex; i < endIndex; i++)
-    addNode(node.child(i), target);
+  for (let i2 = startIndex; i2 < endIndex; i2++)
+    addNode(node.child(i2), target);
   if ($end && $end.depth == depth && $end.textOffset)
     addNode($end.nodeBefore, target);
 }
 function close(node, content) {
-  node.type.checkContent(content);
+  if (!node.type.validContent(content))
+    throw new ReplaceError("Invalid content for node " + node.type.name);
   return node.copy(content);
 }
 function replaceThreeWay($from, $start, $end, $to, depth) {
@@ -823,8 +838,8 @@ function replaceTwoWay($from, $to, depth) {
 function prepareSliceForReplace(slice, $along) {
   let extra = $along.depth - slice.openStart, parent = $along.node(extra);
   let node = parent.copy(slice.content);
-  for (let i = extra - 1; i >= 0; i--)
-    node = $along.node(i).copy(Fragment.from(node));
+  for (let i2 = extra - 1; i2 >= 0; i2--)
+    node = $along.node(i2).copy(Fragment.from(node));
   return {
     start: node.resolveNoCache(slice.openStart + extra),
     end: node.resolveNoCache(node.content.size - slice.openEnd - extra)
@@ -963,8 +978,8 @@ var ResolvedPos = class _ResolvedPos {
   posAtIndex(index, depth) {
     depth = this.resolveDepth(depth);
     let node = this.path[depth * 3], pos = depth == 0 ? 0 : this.path[depth * 3 - 1] + 1;
-    for (let i = 0; i < index; i++)
-      pos += node.child(i).nodeSize;
+    for (let i2 = 0; i2 < index; i2++)
+      pos += node.child(i2).nodeSize;
     return pos;
   }
   /**
@@ -986,9 +1001,9 @@ var ResolvedPos = class _ResolvedPos {
       other = tmp;
     }
     let marks2 = main.marks;
-    for (var i = 0; i < marks2.length; i++)
-      if (marks2[i].type.spec.inclusive === false && (!other || !marks2[i].isInSet(other.marks)))
-        marks2 = marks2[i--].removeFromSet(marks2);
+    for (var i2 = 0; i2 < marks2.length; i2++)
+      if (marks2[i2].type.spec.inclusive === false && (!other || !marks2[i2].isInSet(other.marks)))
+        marks2 = marks2[i2--].removeFromSet(marks2);
     return marks2;
   }
   /**
@@ -1004,9 +1019,9 @@ var ResolvedPos = class _ResolvedPos {
     if (!after || !after.isInline)
       return null;
     let marks2 = after.marks, next = $end.parent.maybeChild($end.index());
-    for (var i = 0; i < marks2.length; i++)
-      if (marks2[i].type.spec.inclusive === false && (!next || !marks2[i].isInSet(next.marks)))
-        marks2 = marks2[i--].removeFromSet(marks2);
+    for (var i2 = 0; i2 < marks2.length; i2++)
+      if (marks2[i2].type.spec.inclusive === false && (!next || !marks2[i2].isInSet(next.marks)))
+        marks2 = marks2[i2--].removeFromSet(marks2);
     return marks2;
   }
   /**
@@ -1059,8 +1074,8 @@ var ResolvedPos = class _ResolvedPos {
   */
   toString() {
     let str = "";
-    for (let i = 1; i <= this.depth; i++)
-      str += (str ? "/" : "") + this.node(i).type.name + "_" + this.index(i - 1);
+    for (let i2 = 1; i2 <= this.depth; i2++)
+      str += (str ? "/" : "") + this.node(i2).type.name + "_" + this.index(i2 - 1);
     return str + ":" + this.parentOffset;
   }
   /**
@@ -1091,8 +1106,8 @@ var ResolvedPos = class _ResolvedPos {
   static resolveCached(doc, pos) {
     let cache = resolveCache.get(doc);
     if (cache) {
-      for (let i = 0; i < cache.elts.length; i++) {
-        let elt = cache.elts[i];
+      for (let i2 = 0; i2 < cache.elts.length; i2++) {
+        let elt = cache.elts[i2];
         if (elt.pos == pos)
           return elt;
       }
@@ -1155,7 +1170,7 @@ var NodeRange = class {
   }
 };
 var emptyAttrs = /* @__PURE__ */ Object.create(null);
-var Node = class _Node {
+var Node2 = class _Node {
   /**
   @internal
   */
@@ -1166,8 +1181,14 @@ var Node = class _Node {
     this.content = content || Fragment.empty;
   }
   /**
+  The array of this node's child nodes.
+  */
+  get children() {
+    return this.content.content;
+  }
+  /**
   The size of this node, as defined by the integer-based [indexing
-  scheme](/docs/guide/#doc.indexing). For text nodes, this is the
+  scheme](https://prosemirror.net/docs/guide/#doc.indexing). For text nodes, this is the
   amount of characters. For other leaf nodes, it is one. For
   non-leaf nodes, it is the size of the content plus two (the
   start and end token).
@@ -1202,10 +1223,11 @@ var Node = class _Node {
     this.content.forEach(f);
   }
   /**
-  Invoke a callback for all descendant nodes recursively between
+  Invoke a callback for all descendant nodes recursively overlapping
   the given two positions that are relative to start of this
-  node's content. The callback is invoked with the node, its
-  position relative to the original node (method receiver),
+  node's content. This includes all ancestors of the nodes
+  containing the two positions. The callback is invoked with the
+  node, its position relative to the original node (method receiver),
   its parent node, and its child index. When the callback returns
   false for a given node, that node's children will not be
   recursed over. The last parameter can be used to specify a
@@ -1233,7 +1255,7 @@ var Node = class _Node {
   `blockSeparator` is given, it will be inserted to separate text
   from different block nodes. If `leafText` is given, it'll be
   inserted for every non-text leaf node encountered, otherwise
-  [`leafText`](https://prosemirror.net/docs/ref/#model.NodeSpec^leafText) will be used.
+  [`leafText`](https://prosemirror.net/docs/ref/#model.NodeSpec.leafText) will be used.
   */
   textBetween(from, to, blockSeparator, leafText) {
     return this.content.textBetween(from, to, blockSeparator, leafText);
@@ -1467,8 +1489,8 @@ var Node = class _Node {
     let two = one && one.matchFragment(this.content, to);
     if (!two || !two.validEnd)
       return false;
-    for (let i = start; i < end; i++)
-      if (!this.type.allowsMarks(replacement.child(i).marks))
+    for (let i2 = start; i2 < end; i2++)
+      if (!this.type.allowsMarks(replacement.child(i2).marks))
         return false;
     return true;
   }
@@ -1503,8 +1525,8 @@ var Node = class _Node {
     this.type.checkContent(this.content);
     this.type.checkAttrs(this.attrs);
     let copy2 = Mark.none;
-    for (let i = 0; i < this.marks.length; i++) {
-      let mark = this.marks[i];
+    for (let i2 = 0; i2 < this.marks.length; i2++) {
+      let mark = this.marks[i2];
       mark.type.checkAttrs(mark.attrs);
       copy2 = mark.addToSet(copy2);
     }
@@ -1550,8 +1572,8 @@ var Node = class _Node {
     return node;
   }
 };
-Node.prototype.text = void 0;
-var TextNode = class _TextNode extends Node {
+Node2.prototype.text = void 0;
+var TextNode = class _TextNode extends Node2 {
   /**
   @internal
   */
@@ -1598,8 +1620,8 @@ var TextNode = class _TextNode extends Node {
   }
 };
 function wrapMarks(marks2, str) {
-  for (let i = marks2.length - 1; i >= 0; i--)
-    str = marks2[i].type.name + "(" + str + ")";
+  for (let i2 = marks2.length - 1; i2 >= 0; i2--)
+    str = marks2[i2].type.name + "(" + str + ")";
   return str;
 }
 var ContentMatch = class _ContentMatch {
@@ -1630,9 +1652,9 @@ var ContentMatch = class _ContentMatch {
   successful.
   */
   matchType(type) {
-    for (let i = 0; i < this.next.length; i++)
-      if (this.next[i].type == type)
-        return this.next[i].next;
+    for (let i2 = 0; i2 < this.next.length; i2++)
+      if (this.next[i2].type == type)
+        return this.next[i2].next;
     return null;
   }
   /**
@@ -1641,8 +1663,8 @@ var ContentMatch = class _ContentMatch {
   */
   matchFragment(frag, start = 0, end = frag.childCount) {
     let cur = this;
-    for (let i = start; cur && i < end; i++)
-      cur = cur.matchType(frag.child(i).type);
+    for (let i2 = start; cur && i2 < end; i2++)
+      cur = cur.matchType(frag.child(i2).type);
     return cur;
   }
   /**
@@ -1656,8 +1678,8 @@ var ContentMatch = class _ContentMatch {
   be generated.
   */
   get defaultType() {
-    for (let i = 0; i < this.next.length; i++) {
-      let { type } = this.next[i];
+    for (let i2 = 0; i2 < this.next.length; i2++) {
+      let { type } = this.next[i2];
       if (!(type.isText || type.hasRequiredAttrs()))
         return type;
     }
@@ -1667,9 +1689,9 @@ var ContentMatch = class _ContentMatch {
   @internal
   */
   compatible(other) {
-    for (let i = 0; i < this.next.length; i++)
+    for (let i2 = 0; i2 < this.next.length; i2++)
       for (let j = 0; j < other.next.length; j++)
-        if (this.next[i].type == other.next[j].type)
+        if (this.next[i2].type == other.next[j].type)
           return true;
     return false;
   }
@@ -1687,8 +1709,8 @@ var ContentMatch = class _ContentMatch {
       let finished = match2.matchFragment(after, startIndex);
       if (finished && (!toEnd || finished.validEnd))
         return Fragment.from(types.map((tp) => tp.createAndFill()));
-      for (let i = 0; i < match2.next.length; i++) {
-        let { type, next } = match2.next[i];
+      for (let i2 = 0; i2 < match2.next.length; i2++) {
+        let { type, next } = match2.next[i2];
         if (!(type.isText || type.hasRequiredAttrs()) && seen.indexOf(next) == -1) {
           seen.push(next);
           let found2 = search(next, types.concat(type));
@@ -1707,9 +1729,9 @@ var ContentMatch = class _ContentMatch {
   exists.
   */
   findWrapping(target) {
-    for (let i = 0; i < this.wrapCache.length; i += 2)
-      if (this.wrapCache[i] == target)
-        return this.wrapCache[i + 1];
+    for (let i2 = 0; i2 < this.wrapCache.length; i2 += 2)
+      if (this.wrapCache[i2] == target)
+        return this.wrapCache[i2 + 1];
     let computed = this.computeWrapping(target);
     this.wrapCache.push(target, computed);
     return computed;
@@ -1727,8 +1749,8 @@ var ContentMatch = class _ContentMatch {
           result.push(obj.type);
         return result.reverse();
       }
-      for (let i = 0; i < match2.next.length; i++) {
-        let { type, next } = match2.next[i];
+      for (let i2 = 0; i2 < match2.next.length; i2++) {
+        let { type, next } = match2.next[i2];
         if (!type.isLeaf && !type.hasRequiredAttrs() && !(type.name in seen) && (!current.type || next.validEnd)) {
           active.push({ match: type.contentMatch, type, via: current });
           seen[type.name] = true;
@@ -1760,15 +1782,15 @@ var ContentMatch = class _ContentMatch {
     let seen = [];
     function scan(m) {
       seen.push(m);
-      for (let i = 0; i < m.next.length; i++)
-        if (seen.indexOf(m.next[i].next) == -1)
-          scan(m.next[i].next);
+      for (let i2 = 0; i2 < m.next.length; i2++)
+        if (seen.indexOf(m.next[i2].next) == -1)
+          scan(m.next[i2].next);
     }
     scan(this);
-    return seen.map((m, i) => {
-      let out = i + (m.validEnd ? "*" : " ") + " ";
-      for (let i2 = 0; i2 < m.next.length; i2++)
-        out += (i2 ? ", " : "") + m.next[i2].type.name + "->" + seen.indexOf(m.next[i2].next);
+    return seen.map((m, i2) => {
+      let out = i2 + (m.validEnd ? "*" : " ") + " ";
+      for (let i3 = 0; i3 < m.next.length; i3++)
+        out += (i3 ? ", " : "") + m.next[i3].type.name + "->" + seen.indexOf(m.next[i3].next);
       return out;
     }).join("\n");
   }
@@ -1898,9 +1920,9 @@ function nfa(expr) {
     if (expr2.type == "choice") {
       return expr2.exprs.reduce((out, expr3) => out.concat(compile2(expr3, from)), []);
     } else if (expr2.type == "seq") {
-      for (let i = 0; ; i++) {
-        let next = compile2(expr2.exprs[i], from);
-        if (i == expr2.exprs.length - 1)
+      for (let i2 = 0; ; i2++) {
+        let next = compile2(expr2.exprs[i2], from);
+        if (i2 == expr2.exprs.length - 1)
           return next;
         connect(next, from = node());
       }
@@ -1918,7 +1940,7 @@ function nfa(expr) {
       return [edge(from)].concat(compile2(expr2.expr, from));
     } else if (expr2.type == "range") {
       let cur = from;
-      for (let i = 0; i < expr2.min; i++) {
+      for (let i2 = 0; i2 < expr2.min; i2++) {
         let next = node();
         connect(compile2(expr2.expr, cur), next);
         cur = next;
@@ -1926,7 +1948,7 @@ function nfa(expr) {
       if (expr2.max == -1) {
         connect(compile2(expr2.expr, cur), cur);
       } else {
-        for (let i = expr2.min; i < expr2.max; i++) {
+        for (let i2 = expr2.min; i2 < expr2.max; i2++) {
           let next = node();
           edge(cur, next);
           connect(compile2(expr2.expr, cur), next);
@@ -1953,8 +1975,8 @@ function nullFrom(nfa2, node) {
     if (edges.length == 1 && !edges[0].term)
       return scan(edges[0].to);
     result.push(node2);
-    for (let i = 0; i < edges.length; i++) {
-      let { term, to } = edges[i];
+    for (let i2 = 0; i2 < edges.length; i2++) {
+      let { term, to } = edges[i2];
       if (!term && result.indexOf(to) == -1)
         scan(to);
     }
@@ -1970,9 +1992,9 @@ function dfa(nfa2) {
         if (!term)
           return;
         let set2;
-        for (let i = 0; i < out.length; i++)
-          if (out[i][0] == term)
-            set2 = out[i][1];
+        for (let i2 = 0; i2 < out.length; i2++)
+          if (out[i2][0] == term)
+            set2 = out[i2][1];
         nullFrom(nfa2, to).forEach((node2) => {
           if (!set2)
             out.push([term, set2 = []]);
@@ -1982,16 +2004,16 @@ function dfa(nfa2) {
       });
     });
     let state = labeled[states.join(",")] = new ContentMatch(states.indexOf(nfa2.length - 1) > -1);
-    for (let i = 0; i < out.length; i++) {
-      let states2 = out[i][1].sort(cmp);
-      state.next.push({ type: out[i][0], next: labeled[states2.join(",")] || explore(states2) });
+    for (let i2 = 0; i2 < out.length; i2++) {
+      let states2 = out[i2][1].sort(cmp);
+      state.next.push({ type: out[i2][0], next: labeled[states2.join(",")] || explore(states2) });
     }
     return state;
   }
 }
 function checkForDeadEnds(match2, stream) {
-  for (let i = 0, work = [match2]; i < work.length; i++) {
-    let state = work[i], dead = !state.validEnd, nodes2 = [];
+  for (let i2 = 0, work = [match2]; i2 < work.length; i2++) {
+    let state = work[i2], dead = !state.validEnd, nodes2 = [];
     for (let j = 0; j < state.next.length; j++) {
       let { type, next } = state.next[j];
       nodes2.push(type.name);
@@ -2030,13 +2052,12 @@ function computeAttrs(attrs2, value) {
   return built;
 }
 function checkAttrs(attrs2, values, type, name) {
-  for (let name2 in values)
-    if (!(name2 in attrs2))
-      throw new RangeError(`Unsupported attribute ${name2} for ${type} of type ${name2}`);
-  for (let name2 in attrs2) {
-    let attr = attrs2[name2];
-    if (attr.validate)
-      attr.validate(values[name2]);
+  for (let attr in values)
+    if (!(attr in attrs2))
+      throw new RangeError(`Unsupported attribute ${attr} for ${type} of type ${name}`);
+  for (let attr in attrs2) {
+    if (attrs2[attr].validate)
+      attrs2[attr].validate(values[attr]);
   }
 }
 function initAttrs(typeName, attrs2) {
@@ -2138,7 +2159,7 @@ var NodeType = class _NodeType {
   create(attrs2 = null, content, marks2) {
     if (this.isText)
       throw new Error("NodeType.create can't construct text nodes");
-    return new Node(this, this.computeAttrs(attrs2), Fragment.from(content), Mark.setFrom(marks2));
+    return new Node2(this, this.computeAttrs(attrs2), Fragment.from(content), Mark.setFrom(marks2));
   }
   /**
   Like [`create`](https://prosemirror.net/docs/ref/#model.NodeType.create), but check the given content
@@ -2148,7 +2169,7 @@ var NodeType = class _NodeType {
   createChecked(attrs2 = null, content, marks2) {
     content = Fragment.from(content);
     this.checkContent(content);
-    return new Node(this, this.computeAttrs(attrs2), content, Mark.setFrom(marks2));
+    return new Node2(this, this.computeAttrs(attrs2), content, Mark.setFrom(marks2));
   }
   /**
   Like [`create`](https://prosemirror.net/docs/ref/#model.NodeType.create), but see if it is
@@ -2171,7 +2192,7 @@ var NodeType = class _NodeType {
     let after = matched && matched.fillBefore(Fragment.empty, true);
     if (!after)
       return null;
-    return new Node(this, attrs2, content.append(after), Mark.setFrom(marks2));
+    return new Node2(this, attrs2, content.append(after), Mark.setFrom(marks2));
   }
   /**
   Returns true if the given fragment is valid content for this node
@@ -2181,8 +2202,8 @@ var NodeType = class _NodeType {
     let result = this.contentMatch.matchFragment(content);
     if (!result || !result.validEnd)
       return false;
-    for (let i = 0; i < content.childCount; i++)
-      if (!this.allowsMarks(content.child(i).marks))
+    for (let i2 = 0; i2 < content.childCount; i2++)
+      if (!this.allowsMarks(content.child(i2).marks))
         return false;
     return true;
   }
@@ -2213,8 +2234,8 @@ var NodeType = class _NodeType {
   allowsMarks(marks2) {
     if (this.markSet == null)
       return true;
-    for (let i = 0; i < marks2.length; i++)
-      if (!this.allowsMarkType(marks2[i].type))
+    for (let i2 = 0; i2 < marks2.length; i2++)
+      if (!this.allowsMarkType(marks2[i2].type))
         return false;
     return true;
   }
@@ -2225,12 +2246,12 @@ var NodeType = class _NodeType {
     if (this.markSet == null)
       return marks2;
     let copy2;
-    for (let i = 0; i < marks2.length; i++) {
-      if (!this.allowsMarkType(marks2[i].type)) {
+    for (let i2 = 0; i2 < marks2.length; i2++) {
+      if (!this.allowsMarkType(marks2[i2].type)) {
         if (!copy2)
-          copy2 = marks2.slice(0, i);
+          copy2 = marks2.slice(0, i2);
       } else if (copy2) {
-        copy2.push(marks2[i]);
+        copy2.push(marks2[i2]);
       }
     }
     return !copy2 ? marks2 : copy2.length ? copy2 : Mark.none;
@@ -2306,10 +2327,10 @@ var MarkType = class _MarkType {
   without it is returned. Otherwise, the input set is returned.
   */
   removeFromSet(set2) {
-    for (var i = 0; i < set2.length; i++)
-      if (set2[i].type == this) {
-        set2 = set2.slice(0, i).concat(set2.slice(i + 1));
-        i--;
+    for (var i2 = 0; i2 < set2.length; i2++)
+      if (set2[i2].type == this) {
+        set2 = set2.slice(0, i2).concat(set2.slice(i2 + 1));
+        i2--;
       }
     return set2;
   }
@@ -2317,9 +2338,9 @@ var MarkType = class _MarkType {
   Tests whether there is a mark of this type in the given set.
   */
   isInSet(set2) {
-    for (let i = 0; i < set2.length; i++)
-      if (set2[i].type == this)
-        return set2[i];
+    for (let i2 = 0; i2 < set2.length; i2++)
+      if (set2[i2].type == this)
+        return set2[i2];
   }
   /**
   @internal
@@ -2367,8 +2388,8 @@ var Schema = class {
       let type = this.marks[prop], excl = type.spec.excludes;
       type.excluded = excl == null ? [type] : excl == "" ? [] : gatherMarks(this, excl.split(" "));
     }
-    this.nodeFromJSON = this.nodeFromJSON.bind(this);
-    this.markFromJSON = this.markFromJSON.bind(this);
+    this.nodeFromJSON = (json) => Node2.fromJSON(this, json);
+    this.markFromJSON = (json) => Mark.fromJSON(this, json);
     this.topNodeType = this.nodes[this.spec.topNode || "doc"];
     this.cached.wrappings = /* @__PURE__ */ Object.create(null);
   }
@@ -2404,20 +2425,6 @@ var Schema = class {
     return type.create(attrs2);
   }
   /**
-  Deserialize a node from its JSON representation. This method is
-  bound.
-  */
-  nodeFromJSON(json) {
-    return Node.fromJSON(this, json);
-  }
-  /**
-  Deserialize a mark from its JSON representation. This method is
-  bound.
-  */
-  markFromJSON(json) {
-    return Mark.fromJSON(this, json);
-  }
-  /**
   @internal
   */
   nodeType(name) {
@@ -2429,8 +2436,8 @@ var Schema = class {
 };
 function gatherMarks(schema3, marks2) {
   let found2 = [];
-  for (let i = 0; i < marks2.length; i++) {
-    let name = marks2[i], mark = schema3.marks[name], ok = mark;
+  for (let i2 = 0; i2 < marks2.length; i2++) {
+    let name = marks2[i2], mark = schema3.marks[name], ok = mark;
     if (mark) {
       found2.push(mark);
     } else {
@@ -2441,7 +2448,7 @@ function gatherMarks(schema3, marks2) {
       }
     }
     if (!ok)
-      throw new SyntaxError("Unknown mark type: '" + marks2[i] + "'");
+      throw new SyntaxError("Unknown mark type: '" + marks2[i2] + "'");
   }
   return found2;
 }
@@ -2504,8 +2511,8 @@ var DOMParser = class _DOMParser {
   @internal
   */
   matchTag(dom, context, after) {
-    for (let i = after ? this.tags.indexOf(after) + 1 : 0; i < this.tags.length; i++) {
-      let rule = this.tags[i];
+    for (let i2 = after ? this.tags.indexOf(after) + 1 : 0; i2 < this.tags.length; i2++) {
+      let rule = this.tags[i2];
       if (matches(dom, rule.tag) && (rule.namespace === void 0 || dom.namespaceURI == rule.namespace) && (!rule.context || context.matchesContext(rule.context))) {
         if (rule.getAttrs) {
           let result = rule.getAttrs(dom);
@@ -2521,8 +2528,8 @@ var DOMParser = class _DOMParser {
   @internal
   */
   matchStyle(prop, value, context, after) {
-    for (let i = after ? this.styles.indexOf(after) + 1 : 0; i < this.styles.length; i++) {
-      let rule = this.styles[i], style = rule.style;
+    for (let i2 = after ? this.styles.indexOf(after) + 1 : 0; i2 < this.styles.length; i2++) {
+      let rule = this.styles[i2], style = rule.style;
       if (style.indexOf(prop) != 0 || rule.context && !context.matchesContext(rule.context) || // Test that the style string either precisely matches the prop,
       // or has an '=' sign after the prop, followed by the given
       // value.
@@ -2543,13 +2550,13 @@ var DOMParser = class _DOMParser {
   static schemaRules(schema3) {
     let result = [];
     function insert(rule) {
-      let priority = rule.priority == null ? 50 : rule.priority, i = 0;
-      for (; i < result.length; i++) {
-        let next = result[i], nextPriority = next.priority == null ? 50 : next.priority;
+      let priority = rule.priority == null ? 50 : rule.priority, i2 = 0;
+      for (; i2 < result.length; i2++) {
+        let next = result[i2], nextPriority = next.priority == null ? 50 : next.priority;
         if (nextPriority < priority)
           break;
       }
-      result.splice(i, 0, rule);
+      result.splice(i2, 0, rule);
     }
     for (let name in schema3.marks) {
       let rules = schema3.marks[name].spec.parseDOM;
@@ -2574,7 +2581,7 @@ var DOMParser = class _DOMParser {
   /**
   Construct a DOM parser using the parsing rules listed in a
   schema's [node specs](https://prosemirror.net/docs/ref/#model.NodeSpec.parseDOM), reordered by
-  [priority](https://prosemirror.net/docs/ref/#model.ParseRule.priority).
+  [priority](https://prosemirror.net/docs/ref/#model.GenericParseRule.priority).
   */
   static fromSchema(schema3) {
     return schema3.cached.domParser || (schema3.cached.domParser = new _DOMParser(schema3, _DOMParser.schemaRules(schema3)));
@@ -2585,6 +2592,7 @@ var blockTags = {
   article: true,
   aside: true,
   blockquote: true,
+  body: true,
   canvas: true,
   dd: true,
   div: true,
@@ -2691,6 +2699,7 @@ var ParseContext = class {
     this.options = options;
     this.isOpen = isOpen;
     this.open = 0;
+    this.localPreserveWS = false;
     let topNode = options.topNode, topContext;
     let topOptions = wsOptionsFor(null, options.preserveWhitespace, 0) | (isOpen ? OPT_OPEN_LEFT : 0);
     if (topNode)
@@ -2717,9 +2726,10 @@ var ParseContext = class {
   }
   addTextNode(dom, marks2) {
     let value = dom.nodeValue;
-    let top = this.top;
-    if (top.options & OPT_PRESERVE_WS_FULL || top.inlineContext(dom) || /[^ \t\r\n\u000c]/.test(value)) {
-      if (!(top.options & OPT_PRESERVE_WS)) {
+    let top = this.top, preserveWS = top.options & OPT_PRESERVE_WS_FULL ? "full" : this.localPreserveWS || (top.options & OPT_PRESERVE_WS) > 0;
+    let { schema: schema3 } = this.parser;
+    if (preserveWS === "full" || top.inlineContext(dom) || /[^ \t\r\n\u000c]/.test(value)) {
+      if (!preserveWS) {
         value = value.replace(/[ \t\r\n\u000c]+/g, " ");
         if (/^[ \t\r\n\u000c]/.test(value) && this.open == this.nodes.length - 1) {
           let nodeBefore = top.content[top.content.length - 1];
@@ -2727,13 +2737,22 @@ var ParseContext = class {
           if (!nodeBefore || domNodeBefore && domNodeBefore.nodeName == "BR" || nodeBefore.isText && /[ \t\r\n\u000c]$/.test(nodeBefore.text))
             value = value.slice(1);
         }
-      } else if (!(top.options & OPT_PRESERVE_WS_FULL)) {
-        value = value.replace(/\r?\n|\r/g, " ");
-      } else {
+      } else if (preserveWS === "full") {
         value = value.replace(/\r\n?/g, "\n");
+      } else if (schema3.linebreakReplacement && /[\r\n]/.test(value) && this.top.findWrapping(schema3.linebreakReplacement.create())) {
+        let lines = value.split(/\r?\n|\r/);
+        for (let i2 = 0; i2 < lines.length; i2++) {
+          if (i2)
+            this.insertNode(schema3.linebreakReplacement.create(), marks2, true);
+          if (lines[i2])
+            this.insertNode(schema3.text(lines[i2]), marks2, !/\S/.test(lines[i2]));
+        }
+        value = "";
+      } else {
+        value = value.replace(/\r?\n|\r/g, " ");
       }
       if (value)
-        this.insertNode(this.parser.schema.text(value), marks2);
+        this.insertNode(schema3.text(value), marks2, !/\S/.test(value));
       this.findInText(dom);
     } else {
       this.findInside(dom);
@@ -2742,11 +2761,14 @@ var ParseContext = class {
   // Try to find a handler for the given tag and use that to parse. If
   // none is found, the element's content nodes are added directly.
   addElement(dom, marks2, matchAfter) {
+    let outerWS = this.localPreserveWS, top = this.top;
+    if (dom.tagName == "PRE" || /pre/.test(dom.style && dom.style.whiteSpace))
+      this.localPreserveWS = true;
     let name = dom.nodeName.toLowerCase(), ruleID;
     if (listTags.hasOwnProperty(name) && this.parser.normalizeLists)
       normalizeList(dom);
     let rule = this.options.ruleFromNode && this.options.ruleFromNode(dom) || (ruleID = this.parser.matchTag(dom, this, matchAfter));
-    if (rule ? rule.ignore : ignoreTags.hasOwnProperty(name)) {
+    out: if (rule ? rule.ignore : ignoreTags.hasOwnProperty(name)) {
       this.findInside(dom);
       this.ignoreFallback(dom, marks2);
     } else if (!rule || rule.skip || rule.closeParent) {
@@ -2754,7 +2776,7 @@ var ParseContext = class {
         this.open = Math.max(0, this.open - 1);
       else if (rule && rule.skip.nodeType)
         dom = rule.skip;
-      let sync, top = this.top, oldNeedsBlock = this.needsBlock;
+      let sync, oldNeedsBlock = this.needsBlock;
       if (blockTags.hasOwnProperty(name)) {
         if (top.content.length && top.content[0].isInline && this.open) {
           this.open--;
@@ -2765,7 +2787,7 @@ var ParseContext = class {
           this.needsBlock = true;
       } else if (!dom.firstChild) {
         this.leafFallback(dom, marks2);
-        return;
+        break out;
       }
       let innerMarks = rule && rule.skip ? marks2 : this.readStyles(dom, marks2);
       if (innerMarks)
@@ -2778,6 +2800,7 @@ var ParseContext = class {
       if (innerMarks)
         this.addElementByRule(dom, rule, innerMarks, rule.consuming === false ? ruleID : void 0);
     }
+    this.localPreserveWS = outerWS;
   }
   // Called for leaf DOM nodes that would otherwise be ignored
   leafFallback(dom, marks2) {
@@ -2787,7 +2810,7 @@ var ParseContext = class {
   // Called for ignored nodes
   ignoreFallback(dom, marks2) {
     if (dom.nodeName == "BR" && (!this.top.type || !this.top.type.inlineContent))
-      this.findPlace(this.parser.schema.text("-"), marks2);
+      this.findPlace(this.parser.schema.text("-"), marks2, true);
   }
   // Run any style parser associated with the node's styles. Either
   // return an updated array of marks, or null to indicate some of the
@@ -2795,8 +2818,8 @@ var ParseContext = class {
   readStyles(dom, marks2) {
     let styles = dom.style;
     if (styles && styles.length)
-      for (let i = 0; i < this.parser.matchedStyles.length; i++) {
-        let name = this.parser.matchedStyles[i], value = styles.getPropertyValue(name);
+      for (let i2 = 0; i2 < this.parser.matchedStyles.length; i2++) {
+        let name = this.parser.matchedStyles[i2], value = styles.getPropertyValue(name);
         if (value)
           for (let after = void 0; ; ) {
             let rule = this.parser.matchStyle(name, value, this, after);
@@ -2829,7 +2852,7 @@ var ParseContext = class {
           sync = true;
           marks2 = inner;
         }
-      } else if (!this.insertNode(nodeType.create(rule.attrs), marks2)) {
+      } else if (!this.insertNode(nodeType.create(rule.attrs), marks2, dom.nodeName == "BR")) {
         this.leafFallback(dom, marks2);
       }
     } else {
@@ -2843,7 +2866,7 @@ var ParseContext = class {
       this.addElement(dom, marks2, continueAfter);
     } else if (rule.getContent) {
       this.findInside(dom);
-      rule.getContent(dom, this.parser.schema).forEach((node) => this.insertNode(node, marks2));
+      rule.getContent(dom, this.parser.schema).forEach((node) => this.insertNode(node, marks2, false));
     } else {
       let contentDOM = dom;
       if (typeof rule.contentElement == "string")
@@ -2873,35 +2896,38 @@ var ParseContext = class {
   // Try to find a way to fit the given node type into the current
   // context. May add intermediate wrappers and/or leave non-solid
   // nodes that we're in.
-  findPlace(node, marks2) {
+  findPlace(node, marks2, cautious) {
     let route, sync;
-    for (let depth = this.open; depth >= 0; depth--) {
+    for (let depth = this.open, penalty = 0; depth >= 0; depth--) {
       let cx = this.nodes[depth];
       let found2 = cx.findWrapping(node);
-      if (found2 && (!route || route.length > found2.length)) {
+      if (found2 && (!route || route.length > found2.length + penalty)) {
         route = found2;
         sync = cx;
         if (!found2.length)
           break;
       }
-      if (cx.solid)
-        break;
+      if (cx.solid) {
+        if (cautious)
+          break;
+        penalty += 2;
+      }
     }
     if (!route)
       return null;
     this.sync(sync);
-    for (let i = 0; i < route.length; i++)
-      marks2 = this.enterInner(route[i], null, marks2, false);
+    for (let i2 = 0; i2 < route.length; i2++)
+      marks2 = this.enterInner(route[i2], null, marks2, false);
     return marks2;
   }
   // Try to insert the given node, adjusting the context when needed.
-  insertNode(node, marks2) {
+  insertNode(node, marks2, cautious) {
     if (node.isInline && this.needsBlock && !this.top.type) {
       let block2 = this.textblockFromContext();
       if (block2)
         marks2 = this.enterInner(block2, null, marks2);
     }
-    let innerMarks = this.findPlace(node, marks2);
+    let innerMarks = this.findPlace(node, marks2, cautious);
     if (innerMarks) {
       this.closeExtra();
       let top = this.top;
@@ -2919,7 +2945,7 @@ var ParseContext = class {
   // Try to start a node of the given type, adjusting the context when
   // necessary.
   enter(type, attrs2, marks2, preserveWS) {
-    let innerMarks = this.findPlace(type.create(attrs2), marks2);
+    let innerMarks = this.findPlace(type.create(attrs2), marks2, false);
     if (innerMarks)
       innerMarks = this.enterInner(type, attrs2, marks2, true, preserveWS);
     return innerMarks;
@@ -2947,67 +2973,70 @@ var ParseContext = class {
   // Make sure all nodes above this.open are finished and added to
   // their parents
   closeExtra(openEnd = false) {
-    let i = this.nodes.length - 1;
-    if (i > this.open) {
-      for (; i > this.open; i--)
-        this.nodes[i - 1].content.push(this.nodes[i].finish(openEnd));
+    let i2 = this.nodes.length - 1;
+    if (i2 > this.open) {
+      for (; i2 > this.open; i2--)
+        this.nodes[i2 - 1].content.push(this.nodes[i2].finish(openEnd));
       this.nodes.length = this.open + 1;
     }
   }
   finish() {
     this.open = 0;
     this.closeExtra(this.isOpen);
-    return this.nodes[0].finish(this.isOpen || this.options.topOpen);
+    return this.nodes[0].finish(!!(this.isOpen || this.options.topOpen));
   }
   sync(to) {
-    for (let i = this.open; i >= 0; i--)
-      if (this.nodes[i] == to) {
-        this.open = i;
+    for (let i2 = this.open; i2 >= 0; i2--) {
+      if (this.nodes[i2] == to) {
+        this.open = i2;
         return true;
+      } else if (this.localPreserveWS) {
+        this.nodes[i2].options |= OPT_PRESERVE_WS;
       }
+    }
     return false;
   }
   get currentPos() {
     this.closeExtra();
     let pos = 0;
-    for (let i = this.open; i >= 0; i--) {
-      let content = this.nodes[i].content;
+    for (let i2 = this.open; i2 >= 0; i2--) {
+      let content = this.nodes[i2].content;
       for (let j = content.length - 1; j >= 0; j--)
         pos += content[j].nodeSize;
-      if (i)
+      if (i2)
         pos++;
     }
     return pos;
   }
   findAtPoint(parent, offset) {
     if (this.find)
-      for (let i = 0; i < this.find.length; i++) {
-        if (this.find[i].node == parent && this.find[i].offset == offset)
-          this.find[i].pos = this.currentPos;
+      for (let i2 = 0; i2 < this.find.length; i2++) {
+        if (this.find[i2].node == parent && this.find[i2].offset == offset)
+          this.find[i2].pos = this.currentPos;
       }
   }
   findInside(parent) {
     if (this.find)
-      for (let i = 0; i < this.find.length; i++) {
-        if (this.find[i].pos == null && parent.nodeType == 1 && parent.contains(this.find[i].node))
-          this.find[i].pos = this.currentPos;
+      for (let i2 = 0; i2 < this.find.length; i2++) {
+        if (this.find[i2].pos == null && parent.nodeType == 1 && parent.contains(this.find[i2].node))
+          this.find[i2].pos = this.currentPos;
       }
   }
   findAround(parent, content, before) {
     if (parent != content && this.find)
-      for (let i = 0; i < this.find.length; i++) {
-        if (this.find[i].pos == null && parent.nodeType == 1 && parent.contains(this.find[i].node)) {
-          let pos = content.compareDocumentPosition(this.find[i].node);
+      for (let i2 = 0; i2 < this.find.length; i2++) {
+        if (this.find[i2].pos == null && parent.nodeType == 1 && parent.contains(this.find[i2].node)) {
+          let pos = content.compareDocumentPosition(this.find[i2].node);
           if (pos & (before ? 2 : 4))
-            this.find[i].pos = this.currentPos;
+            this.find[i2].pos = this.currentPos;
         }
       }
   }
   findInText(textNode) {
     if (this.find)
-      for (let i = 0; i < this.find.length; i++) {
-        if (this.find[i].node == textNode)
-          this.find[i].pos = this.currentPos - (textNode.nodeValue.length - this.find[i].offset);
+      for (let i2 = 0; i2 < this.find.length; i2++) {
+        if (this.find[i2].node == textNode)
+          this.find[i2].pos = this.currentPos - (textNode.nodeValue.length - this.find[i2].offset);
       }
   }
   // Determines whether the given context string matches this context.
@@ -3018,14 +3047,14 @@ var ParseContext = class {
     let option = this.options.context;
     let useRoot = !this.isOpen && (!option || option.parent.type == this.nodes[0].type);
     let minDepth = -(option ? option.depth + 1 : 0) + (useRoot ? 0 : 1);
-    let match2 = (i, depth) => {
-      for (; i >= 0; i--) {
-        let part = parts[i];
+    let match2 = (i2, depth) => {
+      for (; i2 >= 0; i2--) {
+        let part = parts[i2];
         if (part == "") {
-          if (i == parts.length - 1 || i == 0)
+          if (i2 == parts.length - 1 || i2 == 0)
             continue;
           for (; depth >= minDepth; depth--)
-            if (match2(i - 1, depth))
+            if (match2(i2 - 1, depth))
               return true;
           return false;
         } else {
@@ -3084,8 +3113,8 @@ function markMayApply(markType, nodeType) {
       continue;
     let seen = [], scan = (match2) => {
       seen.push(match2);
-      for (let i = 0; i < match2.edgeCount; i++) {
-        let { type, next } = match2.edge(i);
+      for (let i2 = 0; i2 < match2.edgeCount; i2++) {
+        let { type, next } = match2.edge(i2);
         if (type == nodeType)
           return true;
         if (seen.indexOf(next) < 0 && scan(next))
@@ -3097,7 +3126,7 @@ function markMayApply(markType, nodeType) {
   }
 }
 
-// node_modules/.pnpm/prosemirror-schema-basic@1.2.3/node_modules/prosemirror-schema-basic/dist/index.js
+// node_modules/.pnpm/prosemirror-schema-basic@1.2.4/node_modules/prosemirror-schema-basic/dist/index.js
 var pDOM = ["p", 0];
 var blockquoteDOM = ["blockquote", 0];
 var hrDOM = ["hr"];
@@ -3287,6 +3316,7 @@ var marks = {
   Code font mark. Represented as a `<code>` element.
   */
   code: {
+    code: true,
     parseDOM: [{ tag: "code" }],
     toDOM() {
       return codeDOM;
@@ -3295,1202 +3325,7 @@ var marks = {
 };
 var schema = new Schema({ nodes, marks });
 
-// node_modules/.pnpm/prosemirror-transform@1.10.2/node_modules/prosemirror-transform/dist/index.js
-var lower16 = 65535;
-var factor16 = Math.pow(2, 16);
-function makeRecover(index, offset) {
-  return index + offset * factor16;
-}
-function recoverIndex(value) {
-  return value & lower16;
-}
-function recoverOffset(value) {
-  return (value - (value & lower16)) / factor16;
-}
-var DEL_BEFORE = 1;
-var DEL_AFTER = 2;
-var DEL_ACROSS = 4;
-var DEL_SIDE = 8;
-var MapResult = class {
-  /**
-  @internal
-  */
-  constructor(pos, delInfo, recover) {
-    this.pos = pos;
-    this.delInfo = delInfo;
-    this.recover = recover;
-  }
-  /**
-  Tells you whether the position was deleted, that is, whether the
-  step removed the token on the side queried (via the `assoc`)
-  argument from the document.
-  */
-  get deleted() {
-    return (this.delInfo & DEL_SIDE) > 0;
-  }
-  /**
-  Tells you whether the token before the mapped position was deleted.
-  */
-  get deletedBefore() {
-    return (this.delInfo & (DEL_BEFORE | DEL_ACROSS)) > 0;
-  }
-  /**
-  True when the token after the mapped position was deleted.
-  */
-  get deletedAfter() {
-    return (this.delInfo & (DEL_AFTER | DEL_ACROSS)) > 0;
-  }
-  /**
-  Tells whether any of the steps mapped through deletes across the
-  position (including both the token before and after the
-  position).
-  */
-  get deletedAcross() {
-    return (this.delInfo & DEL_ACROSS) > 0;
-  }
-};
-var StepMap = class _StepMap {
-  /**
-  Create a position map. The modifications to the document are
-  represented as an array of numbers, in which each group of three
-  represents a modified chunk as `[start, oldSize, newSize]`.
-  */
-  constructor(ranges, inverted = false) {
-    this.ranges = ranges;
-    this.inverted = inverted;
-    if (!ranges.length && _StepMap.empty)
-      return _StepMap.empty;
-  }
-  /**
-  @internal
-  */
-  recover(value) {
-    let diff = 0, index = recoverIndex(value);
-    if (!this.inverted)
-      for (let i = 0; i < index; i++)
-        diff += this.ranges[i * 3 + 2] - this.ranges[i * 3 + 1];
-    return this.ranges[index * 3] + diff + recoverOffset(value);
-  }
-  mapResult(pos, assoc = 1) {
-    return this._map(pos, assoc, false);
-  }
-  map(pos, assoc = 1) {
-    return this._map(pos, assoc, true);
-  }
-  /**
-  @internal
-  */
-  _map(pos, assoc, simple) {
-    let diff = 0, oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
-    for (let i = 0; i < this.ranges.length; i += 3) {
-      let start = this.ranges[i] - (this.inverted ? diff : 0);
-      if (start > pos)
-        break;
-      let oldSize = this.ranges[i + oldIndex], newSize = this.ranges[i + newIndex], end = start + oldSize;
-      if (pos <= end) {
-        let side = !oldSize ? assoc : pos == start ? -1 : pos == end ? 1 : assoc;
-        let result = start + diff + (side < 0 ? 0 : newSize);
-        if (simple)
-          return result;
-        let recover = pos == (assoc < 0 ? start : end) ? null : makeRecover(i / 3, pos - start);
-        let del = pos == start ? DEL_AFTER : pos == end ? DEL_BEFORE : DEL_ACROSS;
-        if (assoc < 0 ? pos != start : pos != end)
-          del |= DEL_SIDE;
-        return new MapResult(result, del, recover);
-      }
-      diff += newSize - oldSize;
-    }
-    return simple ? pos + diff : new MapResult(pos + diff, 0, null);
-  }
-  /**
-  @internal
-  */
-  touches(pos, recover) {
-    let diff = 0, index = recoverIndex(recover);
-    let oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
-    for (let i = 0; i < this.ranges.length; i += 3) {
-      let start = this.ranges[i] - (this.inverted ? diff : 0);
-      if (start > pos)
-        break;
-      let oldSize = this.ranges[i + oldIndex], end = start + oldSize;
-      if (pos <= end && i == index * 3)
-        return true;
-      diff += this.ranges[i + newIndex] - oldSize;
-    }
-    return false;
-  }
-  /**
-  Calls the given function on each of the changed ranges included in
-  this map.
-  */
-  forEach(f) {
-    let oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
-    for (let i = 0, diff = 0; i < this.ranges.length; i += 3) {
-      let start = this.ranges[i], oldStart = start - (this.inverted ? diff : 0), newStart = start + (this.inverted ? 0 : diff);
-      let oldSize = this.ranges[i + oldIndex], newSize = this.ranges[i + newIndex];
-      f(oldStart, oldStart + oldSize, newStart, newStart + newSize);
-      diff += newSize - oldSize;
-    }
-  }
-  /**
-  Create an inverted version of this map. The result can be used to
-  map positions in the post-step document to the pre-step document.
-  */
-  invert() {
-    return new _StepMap(this.ranges, !this.inverted);
-  }
-  /**
-  @internal
-  */
-  toString() {
-    return (this.inverted ? "-" : "") + JSON.stringify(this.ranges);
-  }
-  /**
-  Create a map that moves all positions by offset `n` (which may be
-  negative). This can be useful when applying steps meant for a
-  sub-document to a larger document, or vice-versa.
-  */
-  static offset(n) {
-    return n == 0 ? _StepMap.empty : new _StepMap(n < 0 ? [0, -n, 0] : [0, 0, n]);
-  }
-};
-StepMap.empty = new StepMap([]);
-var stepsByID = /* @__PURE__ */ Object.create(null);
-var Step = class {
-  /**
-  Get the step map that represents the changes made by this step,
-  and which can be used to transform between positions in the old
-  and the new document.
-  */
-  getMap() {
-    return StepMap.empty;
-  }
-  /**
-  Try to merge this step with another one, to be applied directly
-  after it. Returns the merged step when possible, null if the
-  steps can't be merged.
-  */
-  merge(other) {
-    return null;
-  }
-  /**
-  Deserialize a step from its JSON representation. Will call
-  through to the step class' own implementation of this method.
-  */
-  static fromJSON(schema3, json) {
-    if (!json || !json.stepType)
-      throw new RangeError("Invalid input for Step.fromJSON");
-    let type = stepsByID[json.stepType];
-    if (!type)
-      throw new RangeError(`No step type ${json.stepType} defined`);
-    return type.fromJSON(schema3, json);
-  }
-  /**
-  To be able to serialize steps to JSON, each step needs a string
-  ID to attach to its JSON representation. Use this method to
-  register an ID for your step classes. Try to pick something
-  that's unlikely to clash with steps from other modules.
-  */
-  static jsonID(id, stepClass) {
-    if (id in stepsByID)
-      throw new RangeError("Duplicate use of step JSON ID " + id);
-    stepsByID[id] = stepClass;
-    stepClass.prototype.jsonID = id;
-    return stepClass;
-  }
-};
-var StepResult = class _StepResult {
-  /**
-  @internal
-  */
-  constructor(doc, failed) {
-    this.doc = doc;
-    this.failed = failed;
-  }
-  /**
-  Create a successful step result.
-  */
-  static ok(doc) {
-    return new _StepResult(doc, null);
-  }
-  /**
-  Create a failed step result.
-  */
-  static fail(message) {
-    return new _StepResult(null, message);
-  }
-  /**
-  Call [`Node.replace`](https://prosemirror.net/docs/ref/#model.Node.replace) with the given
-  arguments. Create a successful result if it succeeds, and a
-  failed one if it throws a `ReplaceError`.
-  */
-  static fromReplace(doc, from, to, slice) {
-    try {
-      return _StepResult.ok(doc.replace(from, to, slice));
-    } catch (e) {
-      if (e instanceof ReplaceError)
-        return _StepResult.fail(e.message);
-      throw e;
-    }
-  }
-};
-function mapFragment(fragment, f, parent) {
-  let mapped = [];
-  for (let i = 0; i < fragment.childCount; i++) {
-    let child = fragment.child(i);
-    if (child.content.size)
-      child = child.copy(mapFragment(child.content, f, child));
-    if (child.isInline)
-      child = f(child, parent, i);
-    mapped.push(child);
-  }
-  return Fragment.fromArray(mapped);
-}
-var AddMarkStep = class _AddMarkStep extends Step {
-  /**
-  Create a mark step.
-  */
-  constructor(from, to, mark) {
-    super();
-    this.from = from;
-    this.to = to;
-    this.mark = mark;
-  }
-  apply(doc) {
-    let oldSlice = doc.slice(this.from, this.to), $from = doc.resolve(this.from);
-    let parent = $from.node($from.sharedDepth(this.to));
-    let slice = new Slice(mapFragment(oldSlice.content, (node, parent2) => {
-      if (!node.isAtom || !parent2.type.allowsMarkType(this.mark.type))
-        return node;
-      return node.mark(this.mark.addToSet(node.marks));
-    }, parent), oldSlice.openStart, oldSlice.openEnd);
-    return StepResult.fromReplace(doc, this.from, this.to, slice);
-  }
-  invert() {
-    return new RemoveMarkStep(this.from, this.to, this.mark);
-  }
-  map(mapping) {
-    let from = mapping.mapResult(this.from, 1), to = mapping.mapResult(this.to, -1);
-    if (from.deleted && to.deleted || from.pos >= to.pos)
-      return null;
-    return new _AddMarkStep(from.pos, to.pos, this.mark);
-  }
-  merge(other) {
-    if (other instanceof _AddMarkStep && other.mark.eq(this.mark) && this.from <= other.to && this.to >= other.from)
-      return new _AddMarkStep(Math.min(this.from, other.from), Math.max(this.to, other.to), this.mark);
-    return null;
-  }
-  toJSON() {
-    return {
-      stepType: "addMark",
-      mark: this.mark.toJSON(),
-      from: this.from,
-      to: this.to
-    };
-  }
-  /**
-  @internal
-  */
-  static fromJSON(schema3, json) {
-    if (typeof json.from != "number" || typeof json.to != "number")
-      throw new RangeError("Invalid input for AddMarkStep.fromJSON");
-    return new _AddMarkStep(json.from, json.to, schema3.markFromJSON(json.mark));
-  }
-};
-Step.jsonID("addMark", AddMarkStep);
-var RemoveMarkStep = class _RemoveMarkStep extends Step {
-  /**
-  Create a mark-removing step.
-  */
-  constructor(from, to, mark) {
-    super();
-    this.from = from;
-    this.to = to;
-    this.mark = mark;
-  }
-  apply(doc) {
-    let oldSlice = doc.slice(this.from, this.to);
-    let slice = new Slice(mapFragment(oldSlice.content, (node) => {
-      return node.mark(this.mark.removeFromSet(node.marks));
-    }, doc), oldSlice.openStart, oldSlice.openEnd);
-    return StepResult.fromReplace(doc, this.from, this.to, slice);
-  }
-  invert() {
-    return new AddMarkStep(this.from, this.to, this.mark);
-  }
-  map(mapping) {
-    let from = mapping.mapResult(this.from, 1), to = mapping.mapResult(this.to, -1);
-    if (from.deleted && to.deleted || from.pos >= to.pos)
-      return null;
-    return new _RemoveMarkStep(from.pos, to.pos, this.mark);
-  }
-  merge(other) {
-    if (other instanceof _RemoveMarkStep && other.mark.eq(this.mark) && this.from <= other.to && this.to >= other.from)
-      return new _RemoveMarkStep(Math.min(this.from, other.from), Math.max(this.to, other.to), this.mark);
-    return null;
-  }
-  toJSON() {
-    return {
-      stepType: "removeMark",
-      mark: this.mark.toJSON(),
-      from: this.from,
-      to: this.to
-    };
-  }
-  /**
-  @internal
-  */
-  static fromJSON(schema3, json) {
-    if (typeof json.from != "number" || typeof json.to != "number")
-      throw new RangeError("Invalid input for RemoveMarkStep.fromJSON");
-    return new _RemoveMarkStep(json.from, json.to, schema3.markFromJSON(json.mark));
-  }
-};
-Step.jsonID("removeMark", RemoveMarkStep);
-var AddNodeMarkStep = class _AddNodeMarkStep extends Step {
-  /**
-  Create a node mark step.
-  */
-  constructor(pos, mark) {
-    super();
-    this.pos = pos;
-    this.mark = mark;
-  }
-  apply(doc) {
-    let node = doc.nodeAt(this.pos);
-    if (!node)
-      return StepResult.fail("No node at mark step's position");
-    let updated = node.type.create(node.attrs, null, this.mark.addToSet(node.marks));
-    return StepResult.fromReplace(doc, this.pos, this.pos + 1, new Slice(Fragment.from(updated), 0, node.isLeaf ? 0 : 1));
-  }
-  invert(doc) {
-    let node = doc.nodeAt(this.pos);
-    if (node) {
-      let newSet = this.mark.addToSet(node.marks);
-      if (newSet.length == node.marks.length) {
-        for (let i = 0; i < node.marks.length; i++)
-          if (!node.marks[i].isInSet(newSet))
-            return new _AddNodeMarkStep(this.pos, node.marks[i]);
-        return new _AddNodeMarkStep(this.pos, this.mark);
-      }
-    }
-    return new RemoveNodeMarkStep(this.pos, this.mark);
-  }
-  map(mapping) {
-    let pos = mapping.mapResult(this.pos, 1);
-    return pos.deletedAfter ? null : new _AddNodeMarkStep(pos.pos, this.mark);
-  }
-  toJSON() {
-    return { stepType: "addNodeMark", pos: this.pos, mark: this.mark.toJSON() };
-  }
-  /**
-  @internal
-  */
-  static fromJSON(schema3, json) {
-    if (typeof json.pos != "number")
-      throw new RangeError("Invalid input for AddNodeMarkStep.fromJSON");
-    return new _AddNodeMarkStep(json.pos, schema3.markFromJSON(json.mark));
-  }
-};
-Step.jsonID("addNodeMark", AddNodeMarkStep);
-var RemoveNodeMarkStep = class _RemoveNodeMarkStep extends Step {
-  /**
-  Create a mark-removing step.
-  */
-  constructor(pos, mark) {
-    super();
-    this.pos = pos;
-    this.mark = mark;
-  }
-  apply(doc) {
-    let node = doc.nodeAt(this.pos);
-    if (!node)
-      return StepResult.fail("No node at mark step's position");
-    let updated = node.type.create(node.attrs, null, this.mark.removeFromSet(node.marks));
-    return StepResult.fromReplace(doc, this.pos, this.pos + 1, new Slice(Fragment.from(updated), 0, node.isLeaf ? 0 : 1));
-  }
-  invert(doc) {
-    let node = doc.nodeAt(this.pos);
-    if (!node || !this.mark.isInSet(node.marks))
-      return this;
-    return new AddNodeMarkStep(this.pos, this.mark);
-  }
-  map(mapping) {
-    let pos = mapping.mapResult(this.pos, 1);
-    return pos.deletedAfter ? null : new _RemoveNodeMarkStep(pos.pos, this.mark);
-  }
-  toJSON() {
-    return { stepType: "removeNodeMark", pos: this.pos, mark: this.mark.toJSON() };
-  }
-  /**
-  @internal
-  */
-  static fromJSON(schema3, json) {
-    if (typeof json.pos != "number")
-      throw new RangeError("Invalid input for RemoveNodeMarkStep.fromJSON");
-    return new _RemoveNodeMarkStep(json.pos, schema3.markFromJSON(json.mark));
-  }
-};
-Step.jsonID("removeNodeMark", RemoveNodeMarkStep);
-var ReplaceStep = class _ReplaceStep extends Step {
-  /**
-  The given `slice` should fit the 'gap' between `from` and
-  `to`—the depths must line up, and the surrounding nodes must be
-  able to be joined with the open sides of the slice. When
-  `structure` is true, the step will fail if the content between
-  from and to is not just a sequence of closing and then opening
-  tokens (this is to guard against rebased replace steps
-  overwriting something they weren't supposed to).
-  */
-  constructor(from, to, slice, structure = false) {
-    super();
-    this.from = from;
-    this.to = to;
-    this.slice = slice;
-    this.structure = structure;
-  }
-  apply(doc) {
-    if (this.structure && contentBetween(doc, this.from, this.to))
-      return StepResult.fail("Structure replace would overwrite content");
-    return StepResult.fromReplace(doc, this.from, this.to, this.slice);
-  }
-  getMap() {
-    return new StepMap([this.from, this.to - this.from, this.slice.size]);
-  }
-  invert(doc) {
-    return new _ReplaceStep(this.from, this.from + this.slice.size, doc.slice(this.from, this.to));
-  }
-  map(mapping) {
-    let from = mapping.mapResult(this.from, 1), to = mapping.mapResult(this.to, -1);
-    if (from.deletedAcross && to.deletedAcross)
-      return null;
-    return new _ReplaceStep(from.pos, Math.max(from.pos, to.pos), this.slice);
-  }
-  merge(other) {
-    if (!(other instanceof _ReplaceStep) || other.structure || this.structure)
-      return null;
-    if (this.from + this.slice.size == other.from && !this.slice.openEnd && !other.slice.openStart) {
-      let slice = this.slice.size + other.slice.size == 0 ? Slice.empty : new Slice(this.slice.content.append(other.slice.content), this.slice.openStart, other.slice.openEnd);
-      return new _ReplaceStep(this.from, this.to + (other.to - other.from), slice, this.structure);
-    } else if (other.to == this.from && !this.slice.openStart && !other.slice.openEnd) {
-      let slice = this.slice.size + other.slice.size == 0 ? Slice.empty : new Slice(other.slice.content.append(this.slice.content), other.slice.openStart, this.slice.openEnd);
-      return new _ReplaceStep(other.from, this.to, slice, this.structure);
-    } else {
-      return null;
-    }
-  }
-  toJSON() {
-    let json = { stepType: "replace", from: this.from, to: this.to };
-    if (this.slice.size)
-      json.slice = this.slice.toJSON();
-    if (this.structure)
-      json.structure = true;
-    return json;
-  }
-  /**
-  @internal
-  */
-  static fromJSON(schema3, json) {
-    if (typeof json.from != "number" || typeof json.to != "number")
-      throw new RangeError("Invalid input for ReplaceStep.fromJSON");
-    return new _ReplaceStep(json.from, json.to, Slice.fromJSON(schema3, json.slice), !!json.structure);
-  }
-};
-Step.jsonID("replace", ReplaceStep);
-var ReplaceAroundStep = class _ReplaceAroundStep extends Step {
-  /**
-  Create a replace-around step with the given range and gap.
-  `insert` should be the point in the slice into which the content
-  of the gap should be moved. `structure` has the same meaning as
-  it has in the [`ReplaceStep`](https://prosemirror.net/docs/ref/#transform.ReplaceStep) class.
-  */
-  constructor(from, to, gapFrom, gapTo, slice, insert, structure = false) {
-    super();
-    this.from = from;
-    this.to = to;
-    this.gapFrom = gapFrom;
-    this.gapTo = gapTo;
-    this.slice = slice;
-    this.insert = insert;
-    this.structure = structure;
-  }
-  apply(doc) {
-    if (this.structure && (contentBetween(doc, this.from, this.gapFrom) || contentBetween(doc, this.gapTo, this.to)))
-      return StepResult.fail("Structure gap-replace would overwrite content");
-    let gap = doc.slice(this.gapFrom, this.gapTo);
-    if (gap.openStart || gap.openEnd)
-      return StepResult.fail("Gap is not a flat range");
-    let inserted = this.slice.insertAt(this.insert, gap.content);
-    if (!inserted)
-      return StepResult.fail("Content does not fit in gap");
-    return StepResult.fromReplace(doc, this.from, this.to, inserted);
-  }
-  getMap() {
-    return new StepMap([
-      this.from,
-      this.gapFrom - this.from,
-      this.insert,
-      this.gapTo,
-      this.to - this.gapTo,
-      this.slice.size - this.insert
-    ]);
-  }
-  invert(doc) {
-    let gap = this.gapTo - this.gapFrom;
-    return new _ReplaceAroundStep(this.from, this.from + this.slice.size + gap, this.from + this.insert, this.from + this.insert + gap, doc.slice(this.from, this.to).removeBetween(this.gapFrom - this.from, this.gapTo - this.from), this.gapFrom - this.from, this.structure);
-  }
-  map(mapping) {
-    let from = mapping.mapResult(this.from, 1), to = mapping.mapResult(this.to, -1);
-    let gapFrom = this.from == this.gapFrom ? from.pos : mapping.map(this.gapFrom, -1);
-    let gapTo = this.to == this.gapTo ? to.pos : mapping.map(this.gapTo, 1);
-    if (from.deletedAcross && to.deletedAcross || gapFrom < from.pos || gapTo > to.pos)
-      return null;
-    return new _ReplaceAroundStep(from.pos, to.pos, gapFrom, gapTo, this.slice, this.insert, this.structure);
-  }
-  toJSON() {
-    let json = {
-      stepType: "replaceAround",
-      from: this.from,
-      to: this.to,
-      gapFrom: this.gapFrom,
-      gapTo: this.gapTo,
-      insert: this.insert
-    };
-    if (this.slice.size)
-      json.slice = this.slice.toJSON();
-    if (this.structure)
-      json.structure = true;
-    return json;
-  }
-  /**
-  @internal
-  */
-  static fromJSON(schema3, json) {
-    if (typeof json.from != "number" || typeof json.to != "number" || typeof json.gapFrom != "number" || typeof json.gapTo != "number" || typeof json.insert != "number")
-      throw new RangeError("Invalid input for ReplaceAroundStep.fromJSON");
-    return new _ReplaceAroundStep(json.from, json.to, json.gapFrom, json.gapTo, Slice.fromJSON(schema3, json.slice), json.insert, !!json.structure);
-  }
-};
-Step.jsonID("replaceAround", ReplaceAroundStep);
-function contentBetween(doc, from, to) {
-  let $from = doc.resolve(from), dist = to - from, depth = $from.depth;
-  while (dist > 0 && depth > 0 && $from.indexAfter(depth) == $from.node(depth).childCount) {
-    depth--;
-    dist--;
-  }
-  if (dist > 0) {
-    let next = $from.node(depth).maybeChild($from.indexAfter(depth));
-    while (dist > 0) {
-      if (!next || next.isLeaf)
-        return true;
-      next = next.firstChild;
-      dist--;
-    }
-  }
-  return false;
-}
-var AttrStep = class _AttrStep extends Step {
-  /**
-  Construct an attribute step.
-  */
-  constructor(pos, attr, value) {
-    super();
-    this.pos = pos;
-    this.attr = attr;
-    this.value = value;
-  }
-  apply(doc) {
-    let node = doc.nodeAt(this.pos);
-    if (!node)
-      return StepResult.fail("No node at attribute step's position");
-    let attrs2 = /* @__PURE__ */ Object.create(null);
-    for (let name in node.attrs)
-      attrs2[name] = node.attrs[name];
-    attrs2[this.attr] = this.value;
-    let updated = node.type.create(attrs2, null, node.marks);
-    return StepResult.fromReplace(doc, this.pos, this.pos + 1, new Slice(Fragment.from(updated), 0, node.isLeaf ? 0 : 1));
-  }
-  getMap() {
-    return StepMap.empty;
-  }
-  invert(doc) {
-    return new _AttrStep(this.pos, this.attr, doc.nodeAt(this.pos).attrs[this.attr]);
-  }
-  map(mapping) {
-    let pos = mapping.mapResult(this.pos, 1);
-    return pos.deletedAfter ? null : new _AttrStep(pos.pos, this.attr, this.value);
-  }
-  toJSON() {
-    return { stepType: "attr", pos: this.pos, attr: this.attr, value: this.value };
-  }
-  static fromJSON(schema3, json) {
-    if (typeof json.pos != "number" || typeof json.attr != "string")
-      throw new RangeError("Invalid input for AttrStep.fromJSON");
-    return new _AttrStep(json.pos, json.attr, json.value);
-  }
-};
-Step.jsonID("attr", AttrStep);
-var DocAttrStep = class _DocAttrStep extends Step {
-  /**
-  Construct an attribute step.
-  */
-  constructor(attr, value) {
-    super();
-    this.attr = attr;
-    this.value = value;
-  }
-  apply(doc) {
-    let attrs2 = /* @__PURE__ */ Object.create(null);
-    for (let name in doc.attrs)
-      attrs2[name] = doc.attrs[name];
-    attrs2[this.attr] = this.value;
-    let updated = doc.type.create(attrs2, doc.content, doc.marks);
-    return StepResult.ok(updated);
-  }
-  getMap() {
-    return StepMap.empty;
-  }
-  invert(doc) {
-    return new _DocAttrStep(this.attr, doc.attrs[this.attr]);
-  }
-  map(mapping) {
-    return this;
-  }
-  toJSON() {
-    return { stepType: "docAttr", attr: this.attr, value: this.value };
-  }
-  static fromJSON(schema3, json) {
-    if (typeof json.attr != "string")
-      throw new RangeError("Invalid input for DocAttrStep.fromJSON");
-    return new _DocAttrStep(json.attr, json.value);
-  }
-};
-Step.jsonID("docAttr", DocAttrStep);
-var TransformError = class extends Error {
-};
-TransformError = function TransformError2(message) {
-  let err = Error.call(this, message);
-  err.__proto__ = TransformError2.prototype;
-  return err;
-};
-TransformError.prototype = Object.create(Error.prototype);
-TransformError.prototype.constructor = TransformError;
-TransformError.prototype.name = "TransformError";
-
-// node_modules/.pnpm/prosemirror-state@1.4.3/node_modules/prosemirror-state/dist/index.js
-var classesById = /* @__PURE__ */ Object.create(null);
-var Selection = class {
-  /**
-  Initialize a selection with the head and anchor and ranges. If no
-  ranges are given, constructs a single range across `$anchor` and
-  `$head`.
-  */
-  constructor($anchor, $head, ranges) {
-    this.$anchor = $anchor;
-    this.$head = $head;
-    this.ranges = ranges || [new SelectionRange($anchor.min($head), $anchor.max($head))];
-  }
-  /**
-  The selection's anchor, as an unresolved position.
-  */
-  get anchor() {
-    return this.$anchor.pos;
-  }
-  /**
-  The selection's head.
-  */
-  get head() {
-    return this.$head.pos;
-  }
-  /**
-  The lower bound of the selection's main range.
-  */
-  get from() {
-    return this.$from.pos;
-  }
-  /**
-  The upper bound of the selection's main range.
-  */
-  get to() {
-    return this.$to.pos;
-  }
-  /**
-  The resolved lower  bound of the selection's main range.
-  */
-  get $from() {
-    return this.ranges[0].$from;
-  }
-  /**
-  The resolved upper bound of the selection's main range.
-  */
-  get $to() {
-    return this.ranges[0].$to;
-  }
-  /**
-  Indicates whether the selection contains any content.
-  */
-  get empty() {
-    let ranges = this.ranges;
-    for (let i = 0; i < ranges.length; i++)
-      if (ranges[i].$from.pos != ranges[i].$to.pos)
-        return false;
-    return true;
-  }
-  /**
-  Get the content of this selection as a slice.
-  */
-  content() {
-    return this.$from.doc.slice(this.from, this.to, true);
-  }
-  /**
-  Replace the selection with a slice or, if no slice is given,
-  delete the selection. Will append to the given transaction.
-  */
-  replace(tr, content = Slice.empty) {
-    let lastNode = content.content.lastChild, lastParent = null;
-    for (let i = 0; i < content.openEnd; i++) {
-      lastParent = lastNode;
-      lastNode = lastNode.lastChild;
-    }
-    let mapFrom = tr.steps.length, ranges = this.ranges;
-    for (let i = 0; i < ranges.length; i++) {
-      let { $from, $to } = ranges[i], mapping = tr.mapping.slice(mapFrom);
-      tr.replaceRange(mapping.map($from.pos), mapping.map($to.pos), i ? Slice.empty : content);
-      if (i == 0)
-        selectionToInsertionEnd(tr, mapFrom, (lastNode ? lastNode.isInline : lastParent && lastParent.isTextblock) ? -1 : 1);
-    }
-  }
-  /**
-  Replace the selection with the given node, appending the changes
-  to the given transaction.
-  */
-  replaceWith(tr, node) {
-    let mapFrom = tr.steps.length, ranges = this.ranges;
-    for (let i = 0; i < ranges.length; i++) {
-      let { $from, $to } = ranges[i], mapping = tr.mapping.slice(mapFrom);
-      let from = mapping.map($from.pos), to = mapping.map($to.pos);
-      if (i) {
-        tr.deleteRange(from, to);
-      } else {
-        tr.replaceRangeWith(from, to, node);
-        selectionToInsertionEnd(tr, mapFrom, node.isInline ? -1 : 1);
-      }
-    }
-  }
-  /**
-  Find a valid cursor or leaf node selection starting at the given
-  position and searching back if `dir` is negative, and forward if
-  positive. When `textOnly` is true, only consider cursor
-  selections. Will return null when no valid selection position is
-  found.
-  */
-  static findFrom($pos, dir, textOnly = false) {
-    let inner = $pos.parent.inlineContent ? new TextSelection($pos) : findSelectionIn($pos.node(0), $pos.parent, $pos.pos, $pos.index(), dir, textOnly);
-    if (inner)
-      return inner;
-    for (let depth = $pos.depth - 1; depth >= 0; depth--) {
-      let found2 = dir < 0 ? findSelectionIn($pos.node(0), $pos.node(depth), $pos.before(depth + 1), $pos.index(depth), dir, textOnly) : findSelectionIn($pos.node(0), $pos.node(depth), $pos.after(depth + 1), $pos.index(depth) + 1, dir, textOnly);
-      if (found2)
-        return found2;
-    }
-    return null;
-  }
-  /**
-  Find a valid cursor or leaf node selection near the given
-  position. Searches forward first by default, but if `bias` is
-  negative, it will search backwards first.
-  */
-  static near($pos, bias = 1) {
-    return this.findFrom($pos, bias) || this.findFrom($pos, -bias) || new AllSelection($pos.node(0));
-  }
-  /**
-  Find the cursor or leaf node selection closest to the start of
-  the given document. Will return an
-  [`AllSelection`](https://prosemirror.net/docs/ref/#state.AllSelection) if no valid position
-  exists.
-  */
-  static atStart(doc) {
-    return findSelectionIn(doc, doc, 0, 0, 1) || new AllSelection(doc);
-  }
-  /**
-  Find the cursor or leaf node selection closest to the end of the
-  given document.
-  */
-  static atEnd(doc) {
-    return findSelectionIn(doc, doc, doc.content.size, doc.childCount, -1) || new AllSelection(doc);
-  }
-  /**
-  Deserialize the JSON representation of a selection. Must be
-  implemented for custom classes (as a static class method).
-  */
-  static fromJSON(doc, json) {
-    if (!json || !json.type)
-      throw new RangeError("Invalid input for Selection.fromJSON");
-    let cls = classesById[json.type];
-    if (!cls)
-      throw new RangeError(`No selection type ${json.type} defined`);
-    return cls.fromJSON(doc, json);
-  }
-  /**
-  To be able to deserialize selections from JSON, custom selection
-  classes must register themselves with an ID string, so that they
-  can be disambiguated. Try to pick something that's unlikely to
-  clash with classes from other modules.
-  */
-  static jsonID(id, selectionClass) {
-    if (id in classesById)
-      throw new RangeError("Duplicate use of selection JSON ID " + id);
-    classesById[id] = selectionClass;
-    selectionClass.prototype.jsonID = id;
-    return selectionClass;
-  }
-  /**
-  Get a [bookmark](https://prosemirror.net/docs/ref/#state.SelectionBookmark) for this selection,
-  which is a value that can be mapped without having access to a
-  current document, and later resolved to a real selection for a
-  given document again. (This is used mostly by the history to
-  track and restore old selections.) The default implementation of
-  this method just converts the selection to a text selection and
-  returns the bookmark for that.
-  */
-  getBookmark() {
-    return TextSelection.between(this.$anchor, this.$head).getBookmark();
-  }
-};
-Selection.prototype.visible = true;
-var SelectionRange = class {
-  /**
-  Create a range.
-  */
-  constructor($from, $to) {
-    this.$from = $from;
-    this.$to = $to;
-  }
-};
-var warnedAboutTextSelection = false;
-function checkTextSelection($pos) {
-  if (!warnedAboutTextSelection && !$pos.parent.inlineContent) {
-    warnedAboutTextSelection = true;
-    console["warn"]("TextSelection endpoint not pointing into a node with inline content (" + $pos.parent.type.name + ")");
-  }
-}
-var TextSelection = class _TextSelection extends Selection {
-  /**
-  Construct a text selection between the given points.
-  */
-  constructor($anchor, $head = $anchor) {
-    checkTextSelection($anchor);
-    checkTextSelection($head);
-    super($anchor, $head);
-  }
-  /**
-  Returns a resolved position if this is a cursor selection (an
-  empty text selection), and null otherwise.
-  */
-  get $cursor() {
-    return this.$anchor.pos == this.$head.pos ? this.$head : null;
-  }
-  map(doc, mapping) {
-    let $head = doc.resolve(mapping.map(this.head));
-    if (!$head.parent.inlineContent)
-      return Selection.near($head);
-    let $anchor = doc.resolve(mapping.map(this.anchor));
-    return new _TextSelection($anchor.parent.inlineContent ? $anchor : $head, $head);
-  }
-  replace(tr, content = Slice.empty) {
-    super.replace(tr, content);
-    if (content == Slice.empty) {
-      let marks2 = this.$from.marksAcross(this.$to);
-      if (marks2)
-        tr.ensureMarks(marks2);
-    }
-  }
-  eq(other) {
-    return other instanceof _TextSelection && other.anchor == this.anchor && other.head == this.head;
-  }
-  getBookmark() {
-    return new TextBookmark(this.anchor, this.head);
-  }
-  toJSON() {
-    return { type: "text", anchor: this.anchor, head: this.head };
-  }
-  /**
-  @internal
-  */
-  static fromJSON(doc, json) {
-    if (typeof json.anchor != "number" || typeof json.head != "number")
-      throw new RangeError("Invalid input for TextSelection.fromJSON");
-    return new _TextSelection(doc.resolve(json.anchor), doc.resolve(json.head));
-  }
-  /**
-  Create a text selection from non-resolved positions.
-  */
-  static create(doc, anchor, head = anchor) {
-    let $anchor = doc.resolve(anchor);
-    return new this($anchor, head == anchor ? $anchor : doc.resolve(head));
-  }
-  /**
-  Return a text selection that spans the given positions or, if
-  they aren't text positions, find a text selection near them.
-  `bias` determines whether the method searches forward (default)
-  or backwards (negative number) first. Will fall back to calling
-  [`Selection.near`](https://prosemirror.net/docs/ref/#state.Selection^near) when the document
-  doesn't contain a valid text position.
-  */
-  static between($anchor, $head, bias) {
-    let dPos = $anchor.pos - $head.pos;
-    if (!bias || dPos)
-      bias = dPos >= 0 ? 1 : -1;
-    if (!$head.parent.inlineContent) {
-      let found2 = Selection.findFrom($head, bias, true) || Selection.findFrom($head, -bias, true);
-      if (found2)
-        $head = found2.$head;
-      else
-        return Selection.near($head, bias);
-    }
-    if (!$anchor.parent.inlineContent) {
-      if (dPos == 0) {
-        $anchor = $head;
-      } else {
-        $anchor = (Selection.findFrom($anchor, -bias, true) || Selection.findFrom($anchor, bias, true)).$anchor;
-        if ($anchor.pos < $head.pos != dPos < 0)
-          $anchor = $head;
-      }
-    }
-    return new _TextSelection($anchor, $head);
-  }
-};
-Selection.jsonID("text", TextSelection);
-var TextBookmark = class _TextBookmark {
-  constructor(anchor, head) {
-    this.anchor = anchor;
-    this.head = head;
-  }
-  map(mapping) {
-    return new _TextBookmark(mapping.map(this.anchor), mapping.map(this.head));
-  }
-  resolve(doc) {
-    return TextSelection.between(doc.resolve(this.anchor), doc.resolve(this.head));
-  }
-};
-var NodeSelection = class _NodeSelection extends Selection {
-  /**
-  Create a node selection. Does not verify the validity of its
-  argument.
-  */
-  constructor($pos) {
-    let node = $pos.nodeAfter;
-    let $end = $pos.node(0).resolve($pos.pos + node.nodeSize);
-    super($pos, $end);
-    this.node = node;
-  }
-  map(doc, mapping) {
-    let { deleted, pos } = mapping.mapResult(this.anchor);
-    let $pos = doc.resolve(pos);
-    if (deleted)
-      return Selection.near($pos);
-    return new _NodeSelection($pos);
-  }
-  content() {
-    return new Slice(Fragment.from(this.node), 0, 0);
-  }
-  eq(other) {
-    return other instanceof _NodeSelection && other.anchor == this.anchor;
-  }
-  toJSON() {
-    return { type: "node", anchor: this.anchor };
-  }
-  getBookmark() {
-    return new NodeBookmark(this.anchor);
-  }
-  /**
-  @internal
-  */
-  static fromJSON(doc, json) {
-    if (typeof json.anchor != "number")
-      throw new RangeError("Invalid input for NodeSelection.fromJSON");
-    return new _NodeSelection(doc.resolve(json.anchor));
-  }
-  /**
-  Create a node selection from non-resolved positions.
-  */
-  static create(doc, from) {
-    return new _NodeSelection(doc.resolve(from));
-  }
-  /**
-  Determines whether the given node may be selected as a node
-  selection.
-  */
-  static isSelectable(node) {
-    return !node.isText && node.type.spec.selectable !== false;
-  }
-};
-NodeSelection.prototype.visible = false;
-Selection.jsonID("node", NodeSelection);
-var NodeBookmark = class _NodeBookmark {
-  constructor(anchor) {
-    this.anchor = anchor;
-  }
-  map(mapping) {
-    let { deleted, pos } = mapping.mapResult(this.anchor);
-    return deleted ? new TextBookmark(pos, pos) : new _NodeBookmark(pos);
-  }
-  resolve(doc) {
-    let $pos = doc.resolve(this.anchor), node = $pos.nodeAfter;
-    if (node && NodeSelection.isSelectable(node))
-      return new NodeSelection($pos);
-    return Selection.near($pos);
-  }
-};
-var AllSelection = class _AllSelection extends Selection {
-  /**
-  Create an all-selection over the given document.
-  */
-  constructor(doc) {
-    super(doc.resolve(0), doc.resolve(doc.content.size));
-  }
-  replace(tr, content = Slice.empty) {
-    if (content == Slice.empty) {
-      tr.delete(0, tr.doc.content.size);
-      let sel = Selection.atStart(tr.doc);
-      if (!sel.eq(tr.selection))
-        tr.setSelection(sel);
-    } else {
-      super.replace(tr, content);
-    }
-  }
-  toJSON() {
-    return { type: "all" };
-  }
-  /**
-  @internal
-  */
-  static fromJSON(doc) {
-    return new _AllSelection(doc);
-  }
-  map(doc) {
-    return new _AllSelection(doc);
-  }
-  eq(other) {
-    return other instanceof _AllSelection;
-  }
-  getBookmark() {
-    return AllBookmark;
-  }
-};
-Selection.jsonID("all", AllSelection);
-var AllBookmark = {
-  map() {
-    return this;
-  },
-  resolve(doc) {
-    return new AllSelection(doc);
-  }
-};
-function findSelectionIn(doc, node, pos, index, dir, text2 = false) {
-  if (node.inlineContent)
-    return TextSelection.create(doc, pos);
-  for (let i = index - (dir > 0 ? 0 : 1); dir > 0 ? i < node.childCount : i >= 0; i += dir) {
-    let child = node.child(i);
-    if (!child.isAtom) {
-      let inner = findSelectionIn(doc, child, pos + dir, dir < 0 ? child.childCount : 0, dir, text2);
-      if (inner)
-        return inner;
-    } else if (!text2 && NodeSelection.isSelectable(child)) {
-      return NodeSelection.create(doc, pos - (dir < 0 ? child.nodeSize : 0));
-    }
-    pos += child.nodeSize * dir;
-  }
-  return null;
-}
-function selectionToInsertionEnd(tr, startLen, bias) {
-  let last = tr.steps.length - 1;
-  if (last < startLen)
-    return;
-  let step = tr.steps[last];
-  if (!(step instanceof ReplaceStep || step instanceof ReplaceAroundStep))
-    return;
-  let map2 = tr.mapping.maps[last], end;
-  map2.forEach((_from, _to, _newFrom, newTo) => {
-    if (end == null)
-      end = newTo;
-  });
-  tr.setSelection(Selection.near(tr.doc.resolve(end), bias));
-}
-function bind(f, self) {
-  return !self || !f ? f : f.bind(self);
-}
-var FieldDesc = class {
-  constructor(name, desc, self) {
-    this.name = name;
-    this.init = bind(desc.init, self);
-    this.apply = bind(desc.apply, self);
-  }
-};
-var baseFields = [
-  new FieldDesc("doc", {
-    init(config2) {
-      return config2.doc || config2.schema.topNodeType.createAndFill();
-    },
-    apply(tr) {
-      return tr.doc;
-    }
-  }),
-  new FieldDesc("selection", {
-    init(config2, instance) {
-      return config2.selection || Selection.atStart(instance.doc);
-    },
-    apply(tr) {
-      return tr.selection;
-    }
-  }),
-  new FieldDesc("storedMarks", {
-    init(config2) {
-      return config2.storedMarks || null;
-    },
-    apply(tr, _marks, _old, state) {
-      return state.selection.$cursor ? tr.storedMarks : null;
-    }
-  }),
-  new FieldDesc("scrollToSelection", {
-    init() {
-      return 0;
-    },
-    apply(tr, prev) {
-      return tr.scrolledIntoView ? prev + 1 : prev;
-    }
-  })
-];
-var keys = /* @__PURE__ */ Object.create(null);
-function createKey(name) {
-  if (name in keys)
-    return name + "$" + ++keys[name];
-  keys[name] = 0;
-  return name + "$";
-}
-var PluginKey = class {
-  /**
-  Create a plugin key.
-  */
-  constructor(name = "key") {
-    this.key = createKey(name);
-  }
-  /**
-  Get the active plugin with this key, if any, from an editor
-  state.
-  */
-  get(state) {
-    return state.config.pluginsByKey[this.key];
-  }
-  /**
-  Get the plugin's state from an editor state.
-  */
-  getState(state) {
-    return state[this.key];
-  }
-};
-
-// node_modules/.pnpm/prosemirror-schema-list@1.4.1/node_modules/prosemirror-schema-list/dist/index.js
+// node_modules/.pnpm/prosemirror-schema-list@1.5.1/node_modules/prosemirror-schema-list/dist/index.js
 var olDOM = ["ol", 0];
 var ulDOM = ["ul", 0];
 var liDOM = ["li", 0];
@@ -4532,10 +3367,11 @@ function addListNodes(nodes2, itemContent, listGroup) {
   });
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/common/utils.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/common/utils.mjs
 var utils_exports = {};
 __export(utils_exports, {
   arrayReplaceAt: () => arrayReplaceAt,
+  asciiTrim: () => asciiTrim,
   assign: () => assign,
   escapeHtml: () => escapeHtml,
   escapeRE: () => escapeRE,
@@ -4543,6 +3379,7 @@ __export(utils_exports, {
   has: () => has,
   isMdAsciiPunct: () => isMdAsciiPunct,
   isPunctChar: () => isPunctChar,
+  isPunctCharCode: () => isPunctCharCode,
   isSpace: () => isSpace,
   isString: () => isString,
   isValidEntityCode: () => isValidEntityCode,
@@ -4570,12 +3407,12 @@ function getDecodeCache(exclude) {
     return cache;
   }
   cache = decodeCache[exclude] = [];
-  for (let i = 0; i < 128; i++) {
-    const ch = String.fromCharCode(i);
+  for (let i2 = 0; i2 < 128; i2++) {
+    const ch = String.fromCharCode(i2);
     cache.push(ch);
   }
-  for (let i = 0; i < exclude.length; i++) {
-    const ch = exclude.charCodeAt(i);
+  for (let i2 = 0; i2 < exclude.length; i2++) {
+    const ch = exclude.charCodeAt(i2);
     cache[ch] = "%" + ("0" + ch.toString(16).toUpperCase()).slice(-2);
   }
   return cache;
@@ -4587,14 +3424,14 @@ function decode(string, exclude) {
   const cache = getDecodeCache(exclude);
   return string.replace(/(%[a-f0-9]{2})+/gi, function(seq) {
     let result = "";
-    for (let i = 0, l = seq.length; i < l; i += 3) {
-      const b1 = parseInt(seq.slice(i + 1, i + 3), 16);
+    for (let i2 = 0, l = seq.length; i2 < l; i2 += 3) {
+      const b1 = parseInt(seq.slice(i2 + 1, i2 + 3), 16);
       if (b1 < 128) {
         result += cache[b1];
         continue;
       }
-      if ((b1 & 224) === 192 && i + 3 < l) {
-        const b2 = parseInt(seq.slice(i + 4, i + 6), 16);
+      if ((b1 & 224) === 192 && i2 + 3 < l) {
+        const b2 = parseInt(seq.slice(i2 + 4, i2 + 6), 16);
         if ((b2 & 192) === 128) {
           const chr = b1 << 6 & 1984 | b2 & 63;
           if (chr < 128) {
@@ -4602,13 +3439,13 @@ function decode(string, exclude) {
           } else {
             result += String.fromCharCode(chr);
           }
-          i += 3;
+          i2 += 3;
           continue;
         }
       }
-      if ((b1 & 240) === 224 && i + 6 < l) {
-        const b2 = parseInt(seq.slice(i + 4, i + 6), 16);
-        const b3 = parseInt(seq.slice(i + 7, i + 9), 16);
+      if ((b1 & 240) === 224 && i2 + 6 < l) {
+        const b2 = parseInt(seq.slice(i2 + 4, i2 + 6), 16);
+        const b3 = parseInt(seq.slice(i2 + 7, i2 + 9), 16);
         if ((b2 & 192) === 128 && (b3 & 192) === 128) {
           const chr = b1 << 12 & 61440 | b2 << 6 & 4032 | b3 & 63;
           if (chr < 2048 || chr >= 55296 && chr <= 57343) {
@@ -4616,14 +3453,14 @@ function decode(string, exclude) {
           } else {
             result += String.fromCharCode(chr);
           }
-          i += 6;
+          i2 += 6;
           continue;
         }
       }
-      if ((b1 & 248) === 240 && i + 9 < l) {
-        const b2 = parseInt(seq.slice(i + 4, i + 6), 16);
-        const b3 = parseInt(seq.slice(i + 7, i + 9), 16);
-        const b4 = parseInt(seq.slice(i + 10, i + 12), 16);
+      if ((b1 & 248) === 240 && i2 + 9 < l) {
+        const b2 = parseInt(seq.slice(i2 + 4, i2 + 6), 16);
+        const b3 = parseInt(seq.slice(i2 + 7, i2 + 9), 16);
+        const b4 = parseInt(seq.slice(i2 + 10, i2 + 12), 16);
         if ((b2 & 192) === 128 && (b3 & 192) === 128 && (b4 & 192) === 128) {
           let chr = b1 << 18 & 1835008 | b2 << 12 & 258048 | b3 << 6 & 4032 | b4 & 63;
           if (chr < 65536 || chr > 1114111) {
@@ -4632,7 +3469,7 @@ function decode(string, exclude) {
             chr -= 65536;
             result += String.fromCharCode(55296 + (chr >> 10), 56320 + (chr & 1023));
           }
-          i += 9;
+          i2 += 9;
           continue;
         }
       }
@@ -4653,16 +3490,16 @@ function getEncodeCache(exclude) {
     return cache;
   }
   cache = encodeCache[exclude] = [];
-  for (let i = 0; i < 128; i++) {
-    const ch = String.fromCharCode(i);
+  for (let i2 = 0; i2 < 128; i2++) {
+    const ch = String.fromCharCode(i2);
     if (/^[0-9a-z]$/i.test(ch)) {
       cache.push(ch);
     } else {
-      cache.push("%" + ("0" + i.toString(16).toUpperCase()).slice(-2));
+      cache.push("%" + ("0" + i2.toString(16).toUpperCase()).slice(-2));
     }
   }
-  for (let i = 0; i < exclude.length; i++) {
-    cache[exclude.charCodeAt(i)] = exclude[i];
+  for (let i2 = 0; i2 < exclude.length; i2++) {
+    cache[exclude.charCodeAt(i2)] = exclude[i2];
   }
   return cache;
 }
@@ -4676,32 +3513,32 @@ function encode(string, exclude, keepEscaped) {
   }
   const cache = getEncodeCache(exclude);
   let result = "";
-  for (let i = 0, l = string.length; i < l; i++) {
-    const code2 = string.charCodeAt(i);
-    if (keepEscaped && code2 === 37 && i + 2 < l) {
-      if (/^[0-9a-f]{2}$/i.test(string.slice(i + 1, i + 3))) {
-        result += string.slice(i, i + 3);
-        i += 2;
+  for (let i2 = 0, l = string.length; i2 < l; i2++) {
+    const code3 = string.charCodeAt(i2);
+    if (keepEscaped && code3 === 37 && i2 + 2 < l) {
+      if (/^[0-9a-f]{2}$/i.test(string.slice(i2 + 1, i2 + 3))) {
+        result += string.slice(i2, i2 + 3);
+        i2 += 2;
         continue;
       }
     }
-    if (code2 < 128) {
-      result += cache[code2];
+    if (code3 < 128) {
+      result += cache[code3];
       continue;
     }
-    if (code2 >= 55296 && code2 <= 57343) {
-      if (code2 >= 55296 && code2 <= 56319 && i + 1 < l) {
-        const nextCode = string.charCodeAt(i + 1);
+    if (code3 >= 55296 && code3 <= 57343) {
+      if (code3 >= 55296 && code3 <= 56319 && i2 + 1 < l) {
+        const nextCode = string.charCodeAt(i2 + 1);
         if (nextCode >= 56320 && nextCode <= 57343) {
-          result += encodeURIComponent(string[i] + string[i + 1]);
-          i++;
+          result += encodeURIComponent(string[i2] + string[i2 + 1]);
+          i2++;
           continue;
         }
       }
       result += "%EF%BF%BD";
       continue;
     }
-    result += encodeURIComponent(string[i]);
+    result += encodeURIComponent(string[i2]);
   }
   return result;
 }
@@ -4801,8 +3638,8 @@ Url.prototype.parse = function(url, slashesDenoteHost) {
   }
   if (!hostlessProtocol[proto] && (slashes || proto && !slashedProtocol[proto])) {
     let hostEnd = -1;
-    for (let i = 0; i < hostEndingChars.length; i++) {
-      hec = rest.indexOf(hostEndingChars[i]);
+    for (let i2 = 0; i2 < hostEndingChars.length; i2++) {
+      hec = rest.indexOf(hostEndingChars[i2]);
       if (hec !== -1 && (hostEnd === -1 || hec < hostEnd)) {
         hostEnd = hec;
       }
@@ -4819,8 +3656,8 @@ Url.prototype.parse = function(url, slashesDenoteHost) {
       this.auth = auth;
     }
     hostEnd = -1;
-    for (let i = 0; i < nonHostChars.length; i++) {
-      hec = rest.indexOf(nonHostChars[i]);
+    for (let i2 = 0; i2 < nonHostChars.length; i2++) {
+      hec = rest.indexOf(nonHostChars[i2]);
       if (hec !== -1 && (hostEnd === -1 || hec < hostEnd)) {
         hostEnd = hec;
       }
@@ -4838,8 +3675,8 @@ Url.prototype.parse = function(url, slashesDenoteHost) {
     const ipv6Hostname = this.hostname[0] === "[" && this.hostname[this.hostname.length - 1] === "]";
     if (!ipv6Hostname) {
       const hostparts = this.hostname.split(/\./);
-      for (let i = 0, l = hostparts.length; i < l; i++) {
-        const part = hostparts[i];
+      for (let i2 = 0, l = hostparts.length; i2 < l; i2++) {
+        const part = hostparts[i2];
         if (!part) {
           continue;
         }
@@ -4853,8 +3690,8 @@ Url.prototype.parse = function(url, slashesDenoteHost) {
             }
           }
           if (!newpart.match(hostnamePartPattern)) {
-            const validParts = hostparts.slice(0, i);
-            const notHost = hostparts.slice(i + 1);
+            const validParts = hostparts.slice(0, i2);
+            const notHost = hostparts.slice(i2 + 1);
             const bit = part.match(hostnamePartStart);
             if (bit) {
               validParts.push(bit[1]);
@@ -5027,17 +3864,17 @@ var BinTrieFlags;
   BinTrieFlags2[BinTrieFlags2["BRANCH_LENGTH"] = 16256] = "BRANCH_LENGTH";
   BinTrieFlags2[BinTrieFlags2["JUMP_TABLE"] = 127] = "JUMP_TABLE";
 })(BinTrieFlags || (BinTrieFlags = {}));
-function isNumber(code2) {
-  return code2 >= CharCodes.ZERO && code2 <= CharCodes.NINE;
+function isNumber(code3) {
+  return code3 >= CharCodes.ZERO && code3 <= CharCodes.NINE;
 }
-function isHexadecimalCharacter(code2) {
-  return code2 >= CharCodes.UPPER_A && code2 <= CharCodes.UPPER_F || code2 >= CharCodes.LOWER_A && code2 <= CharCodes.LOWER_F;
+function isHexadecimalCharacter(code3) {
+  return code3 >= CharCodes.UPPER_A && code3 <= CharCodes.UPPER_F || code3 >= CharCodes.LOWER_A && code3 <= CharCodes.LOWER_F;
 }
-function isAsciiAlphaNumeric(code2) {
-  return code2 >= CharCodes.UPPER_A && code2 <= CharCodes.UPPER_Z || code2 >= CharCodes.LOWER_A && code2 <= CharCodes.LOWER_Z || isNumber(code2);
+function isAsciiAlphaNumeric(code3) {
+  return code3 >= CharCodes.UPPER_A && code3 <= CharCodes.UPPER_Z || code3 >= CharCodes.LOWER_A && code3 <= CharCodes.LOWER_Z || isNumber(code3);
 }
-function isEntityInAttributeInvalidEnd(code2) {
-  return code2 === CharCodes.EQUALS || isAsciiAlphaNumeric(code2);
+function isEntityInAttributeInvalidEnd(code3) {
+  return code3 === CharCodes.EQUALS || isAsciiAlphaNumeric(code3);
 }
 var EntityDecoderState;
 (function(EntityDecoderState2) {
@@ -5370,11 +4207,14 @@ var xmlDecoder = getDecoder(decode_data_xml_default);
 function decodeHTML(str, mode = DecodingMode.Legacy) {
   return htmlDecoder(str, mode);
 }
+function decodeHTMLStrict(str) {
+  return htmlDecoder(str, DecodingMode.Strict);
+}
 
 // node_modules/.pnpm/entities@4.5.0/node_modules/entities/lib/esm/generated/encode-html.js
 function restoreDiff(arr) {
-  for (let i = 1; i < arr.length; i++) {
-    arr[i][0] += arr[i - 1][0] + 1;
+  for (let i2 = 1; i2 < arr.length; i2++) {
+    arr[i2][0] += arr[i2 - 1][0] + 1;
   }
   return arr;
 }
@@ -5438,7 +4278,7 @@ var EncodingMode;
   EncodingMode2[EncodingMode2["Text"] = 4] = "Text";
 })(EncodingMode || (EncodingMode = {}));
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/common/utils.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/common/utils.mjs
 function _class(obj) {
   return Object.prototype.toString.call(obj);
 }
@@ -5509,9 +4349,9 @@ var UNESCAPE_ALL_RE = new RegExp(UNESCAPE_MD_RE.source + "|" + ENTITY_RE.source,
 var DIGITAL_ENTITY_TEST_RE = /^#((?:x[a-f0-9]{1,8}|[0-9]{1,8}))$/i;
 function replaceEntityPattern(match2, name) {
   if (name.charCodeAt(0) === 35 && DIGITAL_ENTITY_TEST_RE.test(name)) {
-    const code2 = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
-    if (isValidEntityCode(code2)) {
-      return fromCodePoint2(code2);
+    const code3 = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    if (isValidEntityCode(code3)) {
+      return fromCodePoint2(code3);
     }
     return match2;
   }
@@ -5559,19 +4399,19 @@ var REGEXP_ESCAPE_RE = /[.?*+^$[\]\\(){}|-]/g;
 function escapeRE(str) {
   return str.replace(REGEXP_ESCAPE_RE, "\\$&");
 }
-function isSpace(code2) {
-  switch (code2) {
+function isSpace(code3) {
+  switch (code3) {
     case 9:
     case 32:
       return true;
   }
   return false;
 }
-function isWhiteSpace(code2) {
-  if (code2 >= 8192 && code2 <= 8202) {
+function isWhiteSpace(code3) {
+  if (code3 >= 8192 && code3 <= 8202) {
     return true;
   }
-  switch (code2) {
+  switch (code3) {
     case 9:
     // \t
     case 10:
@@ -5594,6 +4434,9 @@ function isWhiteSpace(code2) {
 }
 function isPunctChar(ch) {
   return regex_default4.test(ch) || regex_default5.test(ch);
+}
+function isPunctCharCode(code3) {
+  return isPunctChar(fromCodePoint2(code3));
 }
 function isMdAsciiPunct(ch) {
   switch (ch) {
@@ -5641,9 +4484,27 @@ function normalizeReference(str) {
   }
   return str.toLowerCase().toUpperCase();
 }
+function isAsciiTrimmable(c) {
+  return c === 32 || c === 9 || c === 10 || c === 13;
+}
+function asciiTrim(str) {
+  let start = 0;
+  for (; start < str.length; start++) {
+    if (!isAsciiTrimmable(str.charCodeAt(start))) {
+      break;
+    }
+  }
+  let end = str.length - 1;
+  for (; end >= start; end--) {
+    if (!isAsciiTrimmable(str.charCodeAt(end))) {
+      break;
+    }
+  }
+  return str.slice(start, end + 1);
+}
 var lib = { mdurl: mdurl_exports, ucmicro: uc_exports };
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/helpers/index.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/helpers/index.mjs
 var helpers_exports = {};
 __export(helpers_exports, {
   parseLinkDestination: () => parseLinkDestination,
@@ -5651,7 +4512,7 @@ __export(helpers_exports, {
   parseLinkTitle: () => parseLinkTitle
 });
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/helpers/parse_link_label.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/helpers/parse_link_label.mjs
 function parseLinkLabel(state, start, disableNested) {
   let level, found2, marker, prevPos;
   const max = state.posMax;
@@ -5686,9 +4547,9 @@ function parseLinkLabel(state, start, disableNested) {
   return labelEnd;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/helpers/parse_link_destination.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/helpers/parse_link_destination.mjs
 function parseLinkDestination(str, start, max) {
-  let code2;
+  let code3;
   let pos = start;
   const result = {
     ok: false,
@@ -5698,20 +4559,20 @@ function parseLinkDestination(str, start, max) {
   if (str.charCodeAt(pos) === 60) {
     pos++;
     while (pos < max) {
-      code2 = str.charCodeAt(pos);
-      if (code2 === 10) {
+      code3 = str.charCodeAt(pos);
+      if (code3 === 10) {
         return result;
       }
-      if (code2 === 60) {
+      if (code3 === 60) {
         return result;
       }
-      if (code2 === 62) {
+      if (code3 === 62) {
         result.pos = pos + 1;
         result.str = unescapeAll(str.slice(start + 1, pos));
         result.ok = true;
         return result;
       }
-      if (code2 === 92 && pos + 1 < max) {
+      if (code3 === 92 && pos + 1 < max) {
         pos += 2;
         continue;
       }
@@ -5721,27 +4582,27 @@ function parseLinkDestination(str, start, max) {
   }
   let level = 0;
   while (pos < max) {
-    code2 = str.charCodeAt(pos);
-    if (code2 === 32) {
+    code3 = str.charCodeAt(pos);
+    if (code3 === 32) {
       break;
     }
-    if (code2 < 32 || code2 === 127) {
+    if (code3 < 32 || code3 === 127) {
       break;
     }
-    if (code2 === 92 && pos + 1 < max) {
+    if (code3 === 92 && pos + 1 < max) {
       if (str.charCodeAt(pos + 1) === 32) {
         break;
       }
       pos += 2;
       continue;
     }
-    if (code2 === 40) {
+    if (code3 === 40) {
       level++;
       if (level > 32) {
         return result;
       }
     }
-    if (code2 === 41) {
+    if (code3 === 41) {
       if (level === 0) {
         break;
       }
@@ -5761,9 +4622,9 @@ function parseLinkDestination(str, start, max) {
   return result;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/helpers/parse_link_title.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/helpers/parse_link_title.mjs
 function parseLinkTitle(str, start, max, prev_state) {
-  let code2;
+  let code3;
   let pos = start;
   const state = {
     // if `true`, this is a valid link title
@@ -5796,15 +4657,15 @@ function parseLinkTitle(str, start, max, prev_state) {
     state.marker = marker;
   }
   while (pos < max) {
-    code2 = str.charCodeAt(pos);
-    if (code2 === state.marker) {
+    code3 = str.charCodeAt(pos);
+    if (code3 === state.marker) {
       state.pos = pos + 1;
       state.str += unescapeAll(str.slice(start, pos));
       state.ok = true;
       return state;
-    } else if (code2 === 40 && state.marker === 41) {
+    } else if (code3 === 40 && state.marker === 41) {
       return state;
-    } else if (code2 === 92 && pos + 1 < max) {
+    } else if (code3 === 92 && pos + 1 < max) {
       pos++;
     }
     pos++;
@@ -5814,7 +4675,7 @@ function parseLinkTitle(str, start, max, prev_state) {
   return state;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/renderer.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/renderer.mjs
 var default_rules = {};
 default_rules.code_inline = function(tokens, idx, options, env, slf) {
   const token = tokens[idx];
@@ -5844,13 +4705,13 @@ default_rules.fence = function(tokens, idx, options, env, slf) {
     return highlighted + "\n";
   }
   if (info) {
-    const i = token.attrIndex("class");
+    const i2 = token.attrIndex("class");
     const tmpAttrs = token.attrs ? token.attrs.slice() : [];
-    if (i < 0) {
+    if (i2 < 0) {
       tmpAttrs.push(["class", options.langPrefix + langName]);
     } else {
-      tmpAttrs[i] = tmpAttrs[i].slice();
-      tmpAttrs[i][1] += " " + options.langPrefix + langName;
+      tmpAttrs[i2] = tmpAttrs[i2].slice();
+      tmpAttrs[i2][1] += " " + options.langPrefix + langName;
     }
     const tmpToken = {
       attrs: tmpAttrs
@@ -5885,13 +4746,13 @@ function Renderer() {
   this.rules = assign({}, default_rules);
 }
 Renderer.prototype.renderAttrs = function renderAttrs(token) {
-  let i, l, result;
+  let i2, l, result;
   if (!token.attrs) {
     return "";
   }
   result = "";
-  for (i = 0, l = token.attrs.length; i < l; i++) {
-    result += " " + escapeHtml(token.attrs[i][0]) + '="' + escapeHtml(token.attrs[i][1]) + '"';
+  for (i2 = 0, l = token.attrs.length; i2 < l; i2++) {
+    result += " " + escapeHtml(token.attrs[i2][0]) + '="' + escapeHtml(token.attrs[i2][1]) + '"';
   }
   return result;
 };
@@ -5929,29 +4790,29 @@ Renderer.prototype.renderToken = function renderToken(tokens, idx, options) {
 Renderer.prototype.renderInline = function(tokens, options, env) {
   let result = "";
   const rules = this.rules;
-  for (let i = 0, len = tokens.length; i < len; i++) {
-    const type = tokens[i].type;
+  for (let i2 = 0, len = tokens.length; i2 < len; i2++) {
+    const type = tokens[i2].type;
     if (typeof rules[type] !== "undefined") {
-      result += rules[type](tokens, i, options, env, this);
+      result += rules[type](tokens, i2, options, env, this);
     } else {
-      result += this.renderToken(tokens, i, options);
+      result += this.renderToken(tokens, i2, options);
     }
   }
   return result;
 };
 Renderer.prototype.renderInlineAsText = function(tokens, options, env) {
   let result = "";
-  for (let i = 0, len = tokens.length; i < len; i++) {
-    switch (tokens[i].type) {
+  for (let i2 = 0, len = tokens.length; i2 < len; i2++) {
+    switch (tokens[i2].type) {
       case "text":
-        result += tokens[i].content;
+        result += tokens[i2].content;
         break;
       case "image":
-        result += this.renderInlineAsText(tokens[i].children, options, env);
+        result += this.renderInlineAsText(tokens[i2].children, options, env);
         break;
       case "html_inline":
       case "html_block":
-        result += tokens[i].content;
+        result += tokens[i2].content;
         break;
       case "softbreak":
       case "hardbreak":
@@ -5965,29 +4826,29 @@ Renderer.prototype.renderInlineAsText = function(tokens, options, env) {
 Renderer.prototype.render = function(tokens, options, env) {
   let result = "";
   const rules = this.rules;
-  for (let i = 0, len = tokens.length; i < len; i++) {
-    const type = tokens[i].type;
+  for (let i2 = 0, len = tokens.length; i2 < len; i2++) {
+    const type = tokens[i2].type;
     if (type === "inline") {
-      result += this.renderInline(tokens[i].children, options, env);
+      result += this.renderInline(tokens[i2].children, options, env);
     } else if (typeof rules[type] !== "undefined") {
-      result += rules[type](tokens, i, options, env, this);
+      result += rules[type](tokens, i2, options, env, this);
     } else {
-      result += this.renderToken(tokens, i, options, env);
+      result += this.renderToken(tokens, i2, options, env);
     }
   }
   return result;
 };
 var renderer_default = Renderer;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/ruler.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/ruler.mjs
 function Ruler() {
   this.__rules__ = [];
   this.__cache__ = null;
 }
 Ruler.prototype.__find__ = function(name) {
-  for (let i = 0; i < this.__rules__.length; i++) {
-    if (this.__rules__[i].name === name) {
-      return i;
+  for (let i2 = 0; i2 < this.__rules__.length; i2++) {
+    if (this.__rules__[i2].name === name) {
+      return i2;
     }
   }
   return -1;
@@ -6122,7 +4983,7 @@ Ruler.prototype.getRules = function(chainName) {
 };
 var ruler_default = Ruler;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/token.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/token.mjs
 function Token(type, tag, nesting) {
   this.type = type;
   this.tag = tag;
@@ -6143,9 +5004,9 @@ Token.prototype.attrIndex = function attrIndex(name) {
     return -1;
   }
   const attrs2 = this.attrs;
-  for (let i = 0, len = attrs2.length; i < len; i++) {
-    if (attrs2[i][0] === name) {
-      return i;
+  for (let i2 = 0, len = attrs2.length; i2 < len; i2++) {
+    if (attrs2[i2][0] === name) {
+      return i2;
     }
   }
   return -1;
@@ -6184,7 +5045,7 @@ Token.prototype.attrJoin = function attrJoin(name, value) {
 };
 var token_default = Token;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/state_core.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/state_core.mjs
 function StateCore(src, md, env) {
   this.src = src;
   this.env = env;
@@ -6195,7 +5056,7 @@ function StateCore(src, md, env) {
 StateCore.prototype.Token = token_default;
 var state_core_default = StateCore;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/normalize.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/normalize.mjs
 var NEWLINES_RE = /\r\n?|\n/g;
 var NULL_RE = /\0/g;
 function normalize(state) {
@@ -6205,7 +5066,7 @@ function normalize(state) {
   state.src = str;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/block.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/block.mjs
 function block(state) {
   let token;
   if (state.inlineMode) {
@@ -6219,18 +5080,18 @@ function block(state) {
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/inline.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/inline.mjs
 function inline(state) {
   const tokens = state.tokens;
-  for (let i = 0, l = tokens.length; i < l; i++) {
-    const tok = tokens[i];
+  for (let i2 = 0, l = tokens.length; i2 < l; i2++) {
+    const tok = tokens[i2];
     if (tok.type === "inline") {
       state.md.inline.parse(tok.content, state.md, state.env, tok.children);
     }
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/linkify.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/linkify.mjs
 function isLinkOpen(str) {
   return /^<a[>\s]/i.test(str);
 }
@@ -6248,12 +5109,12 @@ function linkify(state) {
     }
     let tokens = blockTokens[j].children;
     let htmlLinkLevel = 0;
-    for (let i = tokens.length - 1; i >= 0; i--) {
-      const currentToken = tokens[i];
+    for (let i2 = tokens.length - 1; i2 >= 0; i2--) {
+      const currentToken = tokens[i2];
       if (currentToken.type === "link_close") {
-        i--;
-        while (tokens[i].level !== currentToken.level && tokens[i].type !== "link_open") {
-          i--;
+        i2--;
+        while (tokens[i2].level !== currentToken.level && tokens[i2].type !== "link_open") {
+          i2--;
         }
         continue;
       }
@@ -6274,7 +5135,7 @@ function linkify(state) {
         const nodes2 = [];
         let level = currentToken.level;
         let lastPos = 0;
-        if (links.length > 0 && links[0].index === 0 && i > 0 && tokens[i - 1].type === "text_special") {
+        if (links.length > 0 && links[0].index === 0 && i2 > 0 && tokens[i2 - 1].type === "text_special") {
           links = links.slice(1);
         }
         for (let ln = 0; ln < links.length; ln++) {
@@ -6321,13 +5182,13 @@ function linkify(state) {
           token.level = level;
           nodes2.push(token);
         }
-        blockTokens[j].children = tokens = arrayReplaceAt(tokens, i, nodes2);
+        blockTokens[j].children = tokens = arrayReplaceAt(tokens, i2, nodes2);
       }
     }
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/replacements.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/replacements.mjs
 var RARE_RE = /\+-|\.\.|\?\?\?\?|!!!!|,,|--/;
 var SCOPED_ABBR_TEST_RE = /\((c|tm|r)\)/i;
 var SCOPED_ABBR_RE = /\((c|tm|r)\)/ig;
@@ -6341,8 +5202,8 @@ function replaceFn(match2, name) {
 }
 function replace_scoped(inlineTokens) {
   let inside_autolink = 0;
-  for (let i = inlineTokens.length - 1; i >= 0; i--) {
-    const token = inlineTokens[i];
+  for (let i2 = inlineTokens.length - 1; i2 >= 0; i2--) {
+    const token = inlineTokens[i2];
     if (token.type === "text" && !inside_autolink) {
       token.content = token.content.replace(SCOPED_ABBR_RE, replaceFn);
     }
@@ -6356,8 +5217,8 @@ function replace_scoped(inlineTokens) {
 }
 function replace_rare(inlineTokens) {
   let inside_autolink = 0;
-  for (let i = inlineTokens.length - 1; i >= 0; i--) {
-    const token = inlineTokens[i];
+  for (let i2 = inlineTokens.length - 1; i2 >= 0; i2--) {
+    const token = inlineTokens[i2];
     if (token.type === "text" && !inside_autolink) {
       if (RARE_RE.test(token.content)) {
         token.content = token.content.replace(/\+-/g, "\xB1").replace(/\.{2,}/g, "\u2026").replace(/([?!])…/g, "$1..").replace(/([?!]){4,}/g, "$1$1$1").replace(/,{2,}/g, ",").replace(/(^|[^-])---(?=[^-]|$)/mg, "$1\u2014").replace(/(^|\s)--(?=\s|$)/mg, "$1\u2013").replace(/(^|[^-\s])--(?=[^-\s]|$)/mg, "$1\u2013");
@@ -6389,19 +5250,34 @@ function replace2(state) {
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/smartquotes.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/smartquotes.mjs
 var QUOTE_TEST_RE = /['"]/;
 var QUOTE_RE = /['"]/g;
 var APOSTROPHE = "\u2019";
-function replaceAt(str, index, ch) {
-  return str.slice(0, index) + ch + str.slice(index + 1);
+function addReplacement(replacements, tokenIdx, pos, ch) {
+  if (!replacements[tokenIdx]) {
+    replacements[tokenIdx] = [];
+  }
+  replacements[tokenIdx].push({ pos, ch });
+}
+function applyReplacements(str, replacements) {
+  let result = "";
+  let lastPos = 0;
+  replacements.sort((a, b) => a.pos - b.pos);
+  for (let i2 = 0; i2 < replacements.length; i2++) {
+    const replacement = replacements[i2];
+    result += str.slice(lastPos, replacement.pos) + replacement.ch;
+    lastPos = replacement.pos + 1;
+  }
+  return result + str.slice(lastPos);
 }
 function process_inlines(tokens, state) {
   let j;
   const stack = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-    const thisLevel = tokens[i].level;
+  const replacements = {};
+  for (let i2 = 0; i2 < tokens.length; i2++) {
+    const token = tokens[i2];
+    const thisLevel = tokens[i2].level;
     for (j = stack.length - 1; j >= 0; j--) {
       if (stack[j].level <= thisLevel) {
         break;
@@ -6411,9 +5287,9 @@ function process_inlines(tokens, state) {
     if (token.type !== "text") {
       continue;
     }
-    let text2 = token.content;
+    const text2 = token.content;
     let pos = 0;
-    let max = text2.length;
+    const max = text2.length;
     OUTER:
       while (pos < max) {
         QUOTE_RE.lastIndex = pos;
@@ -6429,7 +5305,7 @@ function process_inlines(tokens, state) {
         if (t.index - 1 >= 0) {
           lastChar = text2.charCodeAt(t.index - 1);
         } else {
-          for (j = i - 1; j >= 0; j--) {
+          for (j = i2 - 1; j >= 0; j--) {
             if (tokens[j].type === "softbreak" || tokens[j].type === "hardbreak") break;
             if (!tokens[j].content) continue;
             lastChar = tokens[j].content.charCodeAt(tokens[j].content.length - 1);
@@ -6440,15 +5316,15 @@ function process_inlines(tokens, state) {
         if (pos < max) {
           nextChar = text2.charCodeAt(pos);
         } else {
-          for (j = i + 1; j < tokens.length; j++) {
+          for (j = i2 + 1; j < tokens.length; j++) {
             if (tokens[j].type === "softbreak" || tokens[j].type === "hardbreak") break;
             if (!tokens[j].content) continue;
             nextChar = tokens[j].content.charCodeAt(0);
             break;
           }
         }
-        const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctChar(String.fromCharCode(lastChar));
-        const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctChar(String.fromCharCode(nextChar));
+        const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctCharCode(lastChar);
+        const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctCharCode(nextChar);
         const isLastWhiteSpace = isWhiteSpace(lastChar);
         const isNextWhiteSpace = isWhiteSpace(nextChar);
         if (isNextWhiteSpace) {
@@ -6476,7 +5352,7 @@ function process_inlines(tokens, state) {
         }
         if (!canOpen && !canClose) {
           if (isSingle) {
-            token.content = replaceAt(token.content, t.index, APOSTROPHE);
+            addReplacement(replacements, i2, t.index, APOSTROPHE);
           }
           continue;
         }
@@ -6497,18 +5373,8 @@ function process_inlines(tokens, state) {
                 openQuote = state.md.options.quotes[0];
                 closeQuote = state.md.options.quotes[1];
               }
-              token.content = replaceAt(token.content, t.index, closeQuote);
-              tokens[item.token].content = replaceAt(
-                tokens[item.token].content,
-                item.pos,
-                openQuote
-              );
-              pos += closeQuote.length - 1;
-              if (item.token === i) {
-                pos += openQuote.length - 1;
-              }
-              text2 = token.content;
-              max = text2.length;
+              addReplacement(replacements, i2, t.index, closeQuote);
+              addReplacement(replacements, item.token, item.pos, openQuote);
               stack.length = j;
               continue OUTER;
             }
@@ -6516,16 +5382,19 @@ function process_inlines(tokens, state) {
         }
         if (canOpen) {
           stack.push({
-            token: i,
+            token: i2,
             pos: t.index,
             single: isSingle,
             level: thisLevel
           });
         } else if (canClose && isSingle) {
-          token.content = replaceAt(token.content, t.index, APOSTROPHE);
+          addReplacement(replacements, i2, t.index, APOSTROPHE);
         }
       }
   }
+  Object.keys(replacements).forEach(function(tokenIdx) {
+    tokens[tokenIdx].content = applyReplacements(tokens[tokenIdx].content, replacements[tokenIdx]);
+  });
 }
 function smartquotes(state) {
   if (!state.md.options.typographer) {
@@ -6539,7 +5408,7 @@ function smartquotes(state) {
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_core/text_join.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_core/text_join.mjs
 function text_join(state) {
   let curr, last;
   const blockTokens = state.tokens;
@@ -6569,7 +5438,7 @@ function text_join(state) {
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/parser_core.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/parser_core.mjs
 var _rules = [
   ["normalize", normalize],
   ["block", block],
@@ -6583,20 +5452,20 @@ var _rules = [
 ];
 function Core() {
   this.ruler = new ruler_default();
-  for (let i = 0; i < _rules.length; i++) {
-    this.ruler.push(_rules[i][0], _rules[i][1]);
+  for (let i2 = 0; i2 < _rules.length; i2++) {
+    this.ruler.push(_rules[i2][0], _rules[i2][1]);
   }
 }
 Core.prototype.process = function(state) {
   const rules = this.ruler.getRules("");
-  for (let i = 0, l = rules.length; i < l; i++) {
-    rules[i](state);
+  for (let i2 = 0, l = rules.length; i2 < l; i2++) {
+    rules[i2](state);
   }
 };
 Core.prototype.State = state_core_default;
 var parser_core_default = Core;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/state_block.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/state_block.mjs
 function StateBlock(src, md, env, tokens) {
   this.src = src;
   this.md = md;
@@ -6693,20 +5562,20 @@ StateBlock.prototype.skipSpacesBack = function skipSpacesBack(pos, min) {
   }
   return pos;
 };
-StateBlock.prototype.skipChars = function skipChars(pos, code2) {
+StateBlock.prototype.skipChars = function skipChars(pos, code3) {
   for (let max = this.src.length; pos < max; pos++) {
-    if (this.src.charCodeAt(pos) !== code2) {
+    if (this.src.charCodeAt(pos) !== code3) {
       break;
     }
   }
   return pos;
 };
-StateBlock.prototype.skipCharsBack = function skipCharsBack(pos, code2, min) {
+StateBlock.prototype.skipCharsBack = function skipCharsBack(pos, code3, min) {
   if (pos <= min) {
     return pos;
   }
   while (pos > min) {
-    if (code2 !== this.src.charCodeAt(--pos)) {
+    if (code3 !== this.src.charCodeAt(--pos)) {
       return pos + 1;
     }
   }
@@ -6717,7 +5586,7 @@ StateBlock.prototype.getLines = function getLines(begin, end, indent, keepLastLF
     return "";
   }
   const queue = new Array(end - begin);
-  for (let i = 0, line = begin; line < end; line++, i++) {
+  for (let i2 = 0, line = begin; line < end; line++, i2++) {
     let lineIndent = 0;
     const lineStart = this.bMarks[line];
     let first = lineStart;
@@ -6743,9 +5612,9 @@ StateBlock.prototype.getLines = function getLines(begin, end, indent, keepLastLF
       first++;
     }
     if (lineIndent > indent) {
-      queue[i] = new Array(lineIndent - indent + 1).join(" ") + this.src.slice(first, last);
+      queue[i2] = new Array(lineIndent - indent + 1).join(" ") + this.src.slice(first, last);
     } else {
-      queue[i] = this.src.slice(first, last);
+      queue[i2] = this.src.slice(first, last);
     }
   }
   return queue.join("");
@@ -6753,7 +5622,7 @@ StateBlock.prototype.getLines = function getLines(begin, end, indent, keepLastLF
 StateBlock.prototype.Token = token_default;
 var state_block_default = StateBlock;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/table.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/table.mjs
 var MAX_AUTOCOMPLETED_CELLS = 65536;
 function getLine(state, line) {
   const pos = state.bMarks[line] + state.tShift[line];
@@ -6825,10 +5694,10 @@ function table(state, startLine, endLine, silent) {
   let lineText = getLine(state, startLine + 1);
   let columns = lineText.split("|");
   const aligns = [];
-  for (let i = 0; i < columns.length; i++) {
-    const t = columns[i].trim();
+  for (let i2 = 0; i2 < columns.length; i2++) {
+    const t = columns[i2].trim();
     if (!t) {
-      if (i === 0 || i === columns.length - 1) {
+      if (i2 === 0 || i2 === columns.length - 1) {
         continue;
       } else {
         return false;
@@ -6872,13 +5741,13 @@ function table(state, startLine, endLine, silent) {
   token_tho.map = [startLine, startLine + 1];
   const token_htro = state.push("tr_open", "tr", 1);
   token_htro.map = [startLine, startLine + 1];
-  for (let i = 0; i < columns.length; i++) {
+  for (let i2 = 0; i2 < columns.length; i2++) {
     const token_ho = state.push("th_open", "th", 1);
-    if (aligns[i]) {
-      token_ho.attrs = [["style", "text-align:" + aligns[i]]];
+    if (aligns[i2]) {
+      token_ho.attrs = [["style", "text-align:" + aligns[i2]]];
     }
     const token_il = state.push("inline", "", 0);
-    token_il.content = columns[i].trim();
+    token_il.content = columns[i2].trim();
     token_il.children = [];
     state.push("th_close", "th", -1);
   }
@@ -6891,8 +5760,8 @@ function table(state, startLine, endLine, silent) {
       break;
     }
     let terminate = false;
-    for (let i = 0, l = terminatorRules.length; i < l; i++) {
-      if (terminatorRules[i](state, nextLine, endLine, true)) {
+    for (let i2 = 0, l = terminatorRules.length; i2 < l; i2++) {
+      if (terminatorRules[i2](state, nextLine, endLine, true)) {
         terminate = true;
         break;
       }
@@ -6920,13 +5789,13 @@ function table(state, startLine, endLine, silent) {
     }
     const token_tro = state.push("tr_open", "tr", 1);
     token_tro.map = [nextLine, nextLine + 1];
-    for (let i = 0; i < columnCount; i++) {
+    for (let i2 = 0; i2 < columnCount; i2++) {
       const token_tdo = state.push("td_open", "td", 1);
-      if (aligns[i]) {
-        token_tdo.attrs = [["style", "text-align:" + aligns[i]]];
+      if (aligns[i2]) {
+        token_tdo.attrs = [["style", "text-align:" + aligns[i2]]];
       }
       const token_il = state.push("inline", "", 0);
-      token_il.content = columns[i] ? columns[i].trim() : "";
+      token_il.content = columns[i2] ? columns[i2].trim() : "";
       token_il.children = [];
       state.push("td_close", "td", -1);
     }
@@ -6943,7 +5812,7 @@ function table(state, startLine, endLine, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/code.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/code.mjs
 function code(state, startLine, endLine) {
   if (state.sCount[startLine] - state.blkIndent < 4) {
     return false;
@@ -6969,7 +5838,7 @@ function code(state, startLine, endLine) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/fence.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/fence.mjs
 function fence(state, startLine, endLine, silent) {
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
@@ -7038,7 +5907,7 @@ function fence(state, startLine, endLine, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/blockquote.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/blockquote.mjs
 function blockquote(state, startLine, endLine, silent) {
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
@@ -7118,8 +5987,8 @@ function blockquote(state, startLine, endLine, silent) {
       break;
     }
     let terminate = false;
-    for (let i = 0, l = terminatorRules.length; i < l; i++) {
-      if (terminatorRules[i](state, nextLine, endLine, true)) {
+    for (let i2 = 0, l = terminatorRules.length; i2 < l; i2++) {
+      if (terminatorRules[i2](state, nextLine, endLine, true)) {
         terminate = true;
         break;
       }
@@ -7153,17 +6022,17 @@ function blockquote(state, startLine, endLine, silent) {
   state.lineMax = oldLineMax;
   state.parentType = oldParentType;
   lines[1] = state.line;
-  for (let i = 0; i < oldTShift.length; i++) {
-    state.bMarks[i + startLine] = oldBMarks[i];
-    state.tShift[i + startLine] = oldTShift[i];
-    state.sCount[i + startLine] = oldSCount[i];
-    state.bsCount[i + startLine] = oldBSCount[i];
+  for (let i2 = 0; i2 < oldTShift.length; i2++) {
+    state.bMarks[i2 + startLine] = oldBMarks[i2];
+    state.tShift[i2 + startLine] = oldTShift[i2];
+    state.sCount[i2 + startLine] = oldSCount[i2];
+    state.bsCount[i2 + startLine] = oldBSCount[i2];
   }
   state.blkIndent = oldIndent;
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/hr.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/hr.mjs
 function hr(state, startLine, endLine, silent) {
   const max = state.eMarks[startLine];
   if (state.sCount[startLine] - state.blkIndent >= 4) {
@@ -7197,7 +6066,7 @@ function hr(state, startLine, endLine, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/list.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/list.mjs
 function skipBulletListMarker(state, startLine) {
   const max = state.eMarks[startLine];
   let pos = state.bMarks[startLine] + state.tShift[startLine];
@@ -7250,11 +6119,11 @@ function skipOrderedListMarker(state, startLine) {
 }
 function markTightParagraphs(state, idx) {
   const level = state.level + 2;
-  for (let i = idx + 2, l = state.tokens.length - 2; i < l; i++) {
-    if (state.tokens[i].level === level && state.tokens[i].type === "paragraph_open") {
-      state.tokens[i + 2].hidden = true;
-      state.tokens[i].hidden = true;
-      i += 2;
+  for (let i2 = idx + 2, l = state.tokens.length - 2; i2 < l; i2++) {
+    if (state.tokens[i2].level === level && state.tokens[i2].type === "paragraph_open") {
+      state.tokens[i2 + 2].hidden = true;
+      state.tokens[i2].hidden = true;
+      i2 += 2;
     }
   }
 }
@@ -7381,8 +6250,8 @@ function list(state, startLine, endLine, silent) {
       break;
     }
     let terminate = false;
-    for (let i = 0, l = terminatorRules.length; i < l; i++) {
-      if (terminatorRules[i](state, nextLine, endLine, true)) {
+    for (let i2 = 0, l = terminatorRules.length; i2 < l; i2++) {
+      if (terminatorRules[i2](state, nextLine, endLine, true)) {
         terminate = true;
         break;
       }
@@ -7421,7 +6290,7 @@ function list(state, startLine, endLine, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/reference.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/reference.mjs
 function reference(state, startLine, _endLine, silent) {
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
@@ -7449,8 +6318,8 @@ function reference(state, startLine, _endLine, silent) {
       const oldParentType = state.parentType;
       state.parentType = "reference";
       let terminate = false;
-      for (let i = 0, l = terminatorRules.length; i < l; i++) {
-        if (terminatorRules[i](state, nextLine2, endLine, true)) {
+      for (let i2 = 0, l = terminatorRules.length; i2 < l; i2++) {
+        if (terminatorRules[i2](state, nextLine2, endLine, true)) {
           terminate = true;
           break;
         }
@@ -7596,7 +6465,7 @@ function reference(state, startLine, _endLine, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/common/html_blocks.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/common/html_blocks.mjs
 var html_blocks_default = [
   "address",
   "article",
@@ -7662,7 +6531,7 @@ var html_blocks_default = [
   "ul"
 ];
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/common/html_re.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/common/html_re.mjs
 var attr_name = "[a-zA-Z_:][a-zA-Z0-9:._-]*";
 var unquoted = "[^\"'=<>`\\x00-\\x20]+";
 var single_quoted = "'[^']*'";
@@ -7678,7 +6547,7 @@ var cdata = "<!\\[CDATA\\[[\\s\\S]*?\\]\\]>";
 var HTML_TAG_RE = new RegExp("^(?:" + open_tag + "|" + close_tag + "|" + comment + "|" + processing + "|" + declaration + "|" + cdata + ")");
 var HTML_OPEN_CLOSE_TAG_RE = new RegExp("^(?:" + open_tag + "|" + close_tag + ")");
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/html_block.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/html_block.mjs
 var HTML_SEQUENCES = [
   [/^<(script|pre|style|textarea)(?=(\s|>|$))/i, /<\/(script|pre|style|textarea)>/i, true],
   [/^<!--/, /-->/, true],
@@ -7701,28 +6570,31 @@ function html_block(state, startLine, endLine, silent) {
     return false;
   }
   let lineText = state.src.slice(pos, max);
-  let i = 0;
-  for (; i < HTML_SEQUENCES.length; i++) {
-    if (HTML_SEQUENCES[i][0].test(lineText)) {
+  let i2 = 0;
+  for (; i2 < HTML_SEQUENCES.length; i2++) {
+    if (HTML_SEQUENCES[i2][0].test(lineText)) {
       break;
     }
   }
-  if (i === HTML_SEQUENCES.length) {
+  if (i2 === HTML_SEQUENCES.length) {
     return false;
   }
   if (silent) {
-    return HTML_SEQUENCES[i][2];
+    return HTML_SEQUENCES[i2][2];
   }
   let nextLine = startLine + 1;
-  if (!HTML_SEQUENCES[i][1].test(lineText)) {
+  const endsOnBlankLine = HTML_SEQUENCES[i2][1].test("");
+  if (!HTML_SEQUENCES[i2][1].test(lineText)) {
     for (; nextLine < endLine; nextLine++) {
       if (state.sCount[nextLine] < state.blkIndent) {
-        break;
+        if (endsOnBlankLine || !state.isEmpty(nextLine)) {
+          break;
+        }
       }
       pos = state.bMarks[nextLine] + state.tShift[nextLine];
       max = state.eMarks[nextLine];
       lineText = state.src.slice(pos, max);
-      if (HTML_SEQUENCES[i][1].test(lineText)) {
+      if (HTML_SEQUENCES[i2][1].test(lineText)) {
         if (lineText.length !== 0) {
           nextLine++;
         }
@@ -7737,7 +6609,7 @@ function html_block(state, startLine, endLine, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/heading.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/heading.mjs
 function heading(state, startLine, endLine, silent) {
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
@@ -7770,7 +6642,7 @@ function heading(state, startLine, endLine, silent) {
   token_o.markup = "########".slice(0, level);
   token_o.map = [startLine, state.line];
   const token_i = state.push("inline", "", 0);
-  token_i.content = state.src.slice(pos, max).trim();
+  token_i.content = asciiTrim(state.src.slice(pos, max));
   token_i.map = [startLine, state.line];
   token_i.children = [];
   const token_c = state.push("heading_close", "h" + String(level), -1);
@@ -7778,7 +6650,7 @@ function heading(state, startLine, endLine, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/lheading.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/lheading.mjs
 function lheading(state, startLine, endLine) {
   const terminatorRules = state.md.block.ruler.getRules("paragraph");
   if (state.sCount[startLine] - state.blkIndent >= 4) {
@@ -7812,8 +6684,8 @@ function lheading(state, startLine, endLine) {
       continue;
     }
     let terminate = false;
-    for (let i = 0, l = terminatorRules.length; i < l; i++) {
-      if (terminatorRules[i](state, nextLine, endLine, true)) {
+    for (let i2 = 0, l = terminatorRules.length; i2 < l; i2++) {
+      if (terminatorRules[i2](state, nextLine, endLine, true)) {
         terminate = true;
         break;
       }
@@ -7823,9 +6695,10 @@ function lheading(state, startLine, endLine) {
     }
   }
   if (!level) {
+    state.parentType = oldParentType;
     return false;
   }
-  const content = state.getLines(startLine, nextLine, state.blkIndent, false).trim();
+  const content = asciiTrim(state.getLines(startLine, nextLine, state.blkIndent, false));
   state.line = nextLine + 1;
   const token_o = state.push("heading_open", "h" + String(level), 1);
   token_o.markup = String.fromCharCode(marker);
@@ -7840,7 +6713,7 @@ function lheading(state, startLine, endLine) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_block/paragraph.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_block/paragraph.mjs
 function paragraph(state, startLine, endLine) {
   const terminatorRules = state.md.block.ruler.getRules("paragraph");
   const oldParentType = state.parentType;
@@ -7854,8 +6727,8 @@ function paragraph(state, startLine, endLine) {
       continue;
     }
     let terminate = false;
-    for (let i = 0, l = terminatorRules.length; i < l; i++) {
-      if (terminatorRules[i](state, nextLine, endLine, true)) {
+    for (let i2 = 0, l = terminatorRules.length; i2 < l; i2++) {
+      if (terminatorRules[i2](state, nextLine, endLine, true)) {
         terminate = true;
         break;
       }
@@ -7864,7 +6737,7 @@ function paragraph(state, startLine, endLine) {
       break;
     }
   }
-  const content = state.getLines(startLine, nextLine, state.blkIndent, false).trim();
+  const content = asciiTrim(state.getLines(startLine, nextLine, state.blkIndent, false));
   state.line = nextLine;
   const token_o = state.push("paragraph_open", "p", 1);
   token_o.map = [startLine, state.line];
@@ -7877,7 +6750,7 @@ function paragraph(state, startLine, endLine) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/parser_block.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/parser_block.mjs
 var _rules2 = [
   // First 2 params - rule name & source. Secondary array - list of rules,
   // which can be terminated by this one.
@@ -7895,8 +6768,8 @@ var _rules2 = [
 ];
 function ParserBlock() {
   this.ruler = new ruler_default();
-  for (let i = 0; i < _rules2.length; i++) {
-    this.ruler.push(_rules2[i][0], _rules2[i][1], { alt: (_rules2[i][2] || []).slice() });
+  for (let i2 = 0; i2 < _rules2.length; i2++) {
+    this.ruler.push(_rules2[i2][0], _rules2[i2][1], { alt: (_rules2[i2][2] || []).slice() });
   }
 }
 ParserBlock.prototype.tokenize = function(state, startLine, endLine) {
@@ -7919,8 +6792,8 @@ ParserBlock.prototype.tokenize = function(state, startLine, endLine) {
     }
     const prevLine = state.line;
     let ok = false;
-    for (let i = 0; i < len; i++) {
-      ok = rules[i](state, line, endLine, false);
+    for (let i2 = 0; i2 < len; i2++) {
+      ok = rules[i2](state, line, endLine, false);
       if (ok) {
         if (prevLine >= state.line) {
           throw new Error("block rule didn't increment state.line");
@@ -7951,7 +6824,7 @@ ParserBlock.prototype.parse = function(src, md, env, outTokens) {
 ParserBlock.prototype.State = state_block_default;
 var parser_block_default = ParserBlock;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/state_inline.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/state_inline.mjs
 function StateInline(src, md, env, outTokens) {
   this.src = src;
   this.env = env;
@@ -8003,15 +6876,37 @@ StateInline.prototype.push = function(type, tag, nesting) {
 StateInline.prototype.scanDelims = function(start, canSplitWord) {
   const max = this.posMax;
   const marker = this.src.charCodeAt(start);
-  const lastChar = start > 0 ? this.src.charCodeAt(start - 1) : 32;
+  let lastChar;
+  if (start === 0) {
+    lastChar = 32;
+  } else if (start === 1) {
+    lastChar = this.src.charCodeAt(0);
+    if ((lastChar & 63488) === 55296) {
+      lastChar = 65533;
+    }
+  } else {
+    lastChar = this.src.charCodeAt(start - 1);
+    if ((lastChar & 64512) === 56320) {
+      const highSurr = this.src.charCodeAt(start - 2);
+      lastChar = (highSurr & 64512) === 55296 ? 65536 + (highSurr - 55296 << 10) + (lastChar - 56320) : 65533;
+    } else if ((lastChar & 64512) === 55296) {
+      lastChar = 65533;
+    }
+  }
   let pos = start;
   while (pos < max && this.src.charCodeAt(pos) === marker) {
     pos++;
   }
   const count = pos - start;
-  const nextChar = pos < max ? this.src.charCodeAt(pos) : 32;
-  const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctChar(String.fromCharCode(lastChar));
-  const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctChar(String.fromCharCode(nextChar));
+  let nextChar = pos < max ? this.src.charCodeAt(pos) : 32;
+  if ((nextChar & 64512) === 55296) {
+    const lowSurr = this.src.charCodeAt(pos + 1);
+    nextChar = (lowSurr & 64512) === 56320 ? 65536 + (nextChar - 55296 << 10) + (lowSurr - 56320) : 65533;
+  } else if ((nextChar & 64512) === 56320) {
+    nextChar = 65533;
+  }
+  const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctCharCode(lastChar);
+  const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctCharCode(nextChar);
   const isLastWhiteSpace = isWhiteSpace(lastChar);
   const isNextWhiteSpace = isWhiteSpace(nextChar);
   const left_flanking = !isNextWhiteSpace && (!isNextPunctChar || isLastWhiteSpace || isLastPunctChar);
@@ -8023,7 +6918,7 @@ StateInline.prototype.scanDelims = function(start, canSplitWord) {
 StateInline.prototype.Token = token_default;
 var state_inline_default = StateInline;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/text.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/text.mjs
 function isTerminatorChar(ch) {
   switch (ch) {
     case 10:
@@ -8069,7 +6964,7 @@ function text(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/linkify.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/linkify.mjs
 var SCHEME_RE = /(?:^|[^a-z0-9.+-])([a-z][a-z0-9.+-]*)$/i;
 function linkify2(state, silent) {
   if (!state.md.options.linkify) return false;
@@ -8087,7 +6982,13 @@ function linkify2(state, silent) {
   if (!link2) return false;
   let url = link2.url;
   if (url.length <= proto.length) return false;
-  url = url.replace(/\*+$/, "");
+  let urlEnd = url.length;
+  while (urlEnd > 0 && url.charCodeAt(urlEnd - 1) === 42) {
+    urlEnd--;
+  }
+  if (urlEnd !== url.length) {
+    url = url.slice(0, urlEnd);
+  }
   const fullUrl = state.md.normalizeLink(url);
   if (!state.md.validateLink(fullUrl)) return false;
   if (!silent) {
@@ -8106,7 +7007,7 @@ function linkify2(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/newline.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/newline.mjs
 function newline(state, silent) {
   let pos = state.pos;
   if (state.src.charCodeAt(pos) !== 10) {
@@ -8137,9 +7038,9 @@ function newline(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/escape.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/escape.mjs
 var ESCAPED = [];
-for (let i = 0; i < 256; i++) {
+for (let i2 = 0; i2 < 256; i2++) {
   ESCAPED.push(0);
 }
 "\\!\"#$%&'()*+,./:;<=>?@[]^_`{|}~-".split("").forEach(function(ch) {
@@ -8161,6 +7062,16 @@ function escape2(state, silent) {
       ch1 = state.src.charCodeAt(pos);
       if (!isSpace(ch1)) break;
       pos++;
+    }
+    state.pos = pos;
+    return true;
+  }
+  if (ch1 === 32) {
+    if (!silent) {
+      const token = state.push("text_special", "", 0);
+      token.content = "\\";
+      token.markup = "\\";
+      token.info = "escape";
     }
     state.pos = pos;
     return true;
@@ -8188,7 +7099,7 @@ function escape2(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/backticks.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/backticks.mjs
 function backtick(state, silent) {
   let pos = state.pos;
   const ch = state.src.charCodeAt(pos);
@@ -8233,7 +7144,7 @@ function backtick(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/strikethrough.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/strikethrough.mjs
 function strikethrough_tokenize(state, silent) {
   const start = state.pos;
   const marker = state.src.charCodeAt(start);
@@ -8255,7 +7166,7 @@ function strikethrough_tokenize(state, silent) {
     token.content = ch;
     len--;
   }
-  for (let i = 0; i < len; i += 2) {
+  for (let i2 = 0; i2 < len; i2 += 2) {
     token = state.push("text", "", 0);
     token.content = ch + ch;
     state.delimiters.push({
@@ -8275,8 +7186,8 @@ function postProcess(state, delimiters) {
   let token;
   const loneMarkers = [];
   const max = delimiters.length;
-  for (let i = 0; i < max; i++) {
-    const startDelim = delimiters[i];
+  for (let i2 = 0; i2 < max; i2++) {
+    const startDelim = delimiters[i2];
     if (startDelim.marker !== 126) {
       continue;
     }
@@ -8301,16 +7212,16 @@ function postProcess(state, delimiters) {
     }
   }
   while (loneMarkers.length) {
-    const i = loneMarkers.pop();
-    let j = i + 1;
+    const i2 = loneMarkers.pop();
+    let j = i2 + 1;
     while (j < state.tokens.length && state.tokens[j].type === "s_close") {
       j++;
     }
     j--;
-    if (i !== j) {
+    if (i2 !== j) {
       token = state.tokens[j];
-      state.tokens[j] = state.tokens[i];
-      state.tokens[i] = token;
+      state.tokens[j] = state.tokens[i2];
+      state.tokens[i2] = token;
     }
   }
 }
@@ -8329,7 +7240,7 @@ var strikethrough_default = {
   postProcess: strikethrough_postProcess
 };
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/emphasis.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/emphasis.mjs
 function emphasis_tokenize(state, silent) {
   const start = state.pos;
   const marker = state.src.charCodeAt(start);
@@ -8340,7 +7251,7 @@ function emphasis_tokenize(state, silent) {
     return false;
   }
   const scanned = state.scanDelims(state.pos, marker === 42);
-  for (let i = 0; i < scanned.length; i++) {
+  for (let i2 = 0; i2 < scanned.length; i2++) {
     const token = state.push("text", "", 0);
     token.content = String.fromCharCode(marker);
     state.delimiters.push({
@@ -8369,8 +7280,8 @@ function emphasis_tokenize(state, silent) {
 }
 function postProcess2(state, delimiters) {
   const max = delimiters.length;
-  for (let i = max - 1; i >= 0; i--) {
-    const startDelim = delimiters[i];
+  for (let i2 = max - 1; i2 >= 0; i2--) {
+    const startDelim = delimiters[i2];
     if (startDelim.marker !== 95 && startDelim.marker !== 42) {
       continue;
     }
@@ -8378,8 +7289,8 @@ function postProcess2(state, delimiters) {
       continue;
     }
     const endDelim = delimiters[startDelim.end];
-    const isStrong = i > 0 && delimiters[i - 1].end === startDelim.end + 1 && // check that first two markers match and adjacent
-    delimiters[i - 1].marker === startDelim.marker && delimiters[i - 1].token === startDelim.token - 1 && // check that last two markers are adjacent (we can safely assume they match)
+    const isStrong = i2 > 0 && delimiters[i2 - 1].end === startDelim.end + 1 && // check that first two markers match and adjacent
+    delimiters[i2 - 1].marker === startDelim.marker && delimiters[i2 - 1].token === startDelim.token - 1 && // check that last two markers are adjacent (we can safely assume they match)
     delimiters[startDelim.end + 1].token === endDelim.token + 1;
     const ch = String.fromCharCode(startDelim.marker);
     const token_o = state.tokens[startDelim.token];
@@ -8395,9 +7306,9 @@ function postProcess2(state, delimiters) {
     token_c.markup = isStrong ? ch + ch : ch;
     token_c.content = "";
     if (isStrong) {
-      state.tokens[delimiters[i - 1].token].content = "";
+      state.tokens[delimiters[i2 - 1].token].content = "";
       state.tokens[delimiters[startDelim.end + 1].token].content = "";
-      i--;
+      i2--;
     }
   }
 }
@@ -8416,9 +7327,9 @@ var emphasis_default = {
   postProcess: emphasis_post_process
 };
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/link.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/link.mjs
 function link(state, silent) {
-  let code2, label, res, ref;
+  let code3, label, res, ref;
   let href = "";
   let title = "";
   let start = state.pos;
@@ -8438,8 +7349,8 @@ function link(state, silent) {
     parseReference = false;
     pos++;
     for (; pos < max; pos++) {
-      code2 = state.src.charCodeAt(pos);
-      if (!isSpace(code2) && code2 !== 10) {
+      code3 = state.src.charCodeAt(pos);
+      if (!isSpace(code3) && code3 !== 10) {
         break;
       }
     }
@@ -8457,8 +7368,8 @@ function link(state, silent) {
       }
       start = pos;
       for (; pos < max; pos++) {
-        code2 = state.src.charCodeAt(pos);
-        if (!isSpace(code2) && code2 !== 10) {
+        code3 = state.src.charCodeAt(pos);
+        if (!isSpace(code3) && code3 !== 10) {
           break;
         }
       }
@@ -8467,8 +7378,8 @@ function link(state, silent) {
         title = res.str;
         pos = res.pos;
         for (; pos < max; pos++) {
-          code2 = state.src.charCodeAt(pos);
-          if (!isSpace(code2) && code2 !== 10) {
+          code3 = state.src.charCodeAt(pos);
+          if (!isSpace(code3) && code3 !== 10) {
             break;
           }
         }
@@ -8524,9 +7435,9 @@ function link(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/image.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/image.mjs
 function image(state, silent) {
-  let code2, content, label, pos, ref, res, title, start;
+  let code3, content, label, pos, ref, res, title, start;
   let href = "";
   const oldPos = state.pos;
   const max = state.posMax;
@@ -8545,8 +7456,8 @@ function image(state, silent) {
   if (pos < max && state.src.charCodeAt(pos) === 40) {
     pos++;
     for (; pos < max; pos++) {
-      code2 = state.src.charCodeAt(pos);
-      if (!isSpace(code2) && code2 !== 10) {
+      code3 = state.src.charCodeAt(pos);
+      if (!isSpace(code3) && code3 !== 10) {
         break;
       }
     }
@@ -8565,8 +7476,8 @@ function image(state, silent) {
     }
     start = pos;
     for (; pos < max; pos++) {
-      code2 = state.src.charCodeAt(pos);
-      if (!isSpace(code2) && code2 !== 10) {
+      code3 = state.src.charCodeAt(pos);
+      if (!isSpace(code3) && code3 !== 10) {
         break;
       }
     }
@@ -8575,8 +7486,8 @@ function image(state, silent) {
       title = res.str;
       pos = res.pos;
       for (; pos < max; pos++) {
-        code2 = state.src.charCodeAt(pos);
-        if (!isSpace(code2) && code2 !== 10) {
+        code3 = state.src.charCodeAt(pos);
+        if (!isSpace(code3) && code3 !== 10) {
           break;
         }
       }
@@ -8637,7 +7548,7 @@ function image(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/autolink.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/autolink.mjs
 var EMAIL_RE = /^([a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$/;
 var AUTOLINK_RE = /^([a-zA-Z][a-zA-Z0-9+.-]{1,31}):([^<>\x00-\x20]*)$/;
 function autolink(state, silent) {
@@ -8695,7 +7606,7 @@ function autolink(state, silent) {
   return false;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/html_inline.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/html_inline.mjs
 function isLinkOpen2(str) {
   return /^<a[>\s]/i.test(str);
 }
@@ -8733,7 +7644,7 @@ function html_inline(state, silent) {
   return true;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/entity.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/entity.mjs
 var DIGITAL_RE = /^&#((?:x[a-f0-9]{1,6}|[0-9]{1,7}));/i;
 var NAMED_RE = /^&([a-z][a-z0-9]{1,31});/i;
 function entity(state, silent) {
@@ -8746,9 +7657,9 @@ function entity(state, silent) {
     const match2 = state.src.slice(pos).match(DIGITAL_RE);
     if (match2) {
       if (!silent) {
-        const code2 = match2[1][0].toLowerCase() === "x" ? parseInt(match2[1].slice(1), 16) : parseInt(match2[1], 10);
+        const code3 = match2[1][0].toLowerCase() === "x" ? parseInt(match2[1].slice(1), 16) : parseInt(match2[1], 10);
         const token = state.push("text_special", "", 0);
-        token.content = isValidEntityCode(code2) ? fromCodePoint2(code2) : fromCodePoint2(65533);
+        token.content = isValidEntityCode(code3) ? fromCodePoint2(code3) : fromCodePoint2(65533);
         token.markup = match2[0];
         token.info = "entity";
       }
@@ -8758,7 +7669,7 @@ function entity(state, silent) {
   } else {
     const match2 = state.src.slice(pos).match(NAMED_RE);
     if (match2) {
-      const decoded = decodeHTML(match2[0]);
+      const decoded = decodeHTMLStrict(match2[0]);
       if (decoded !== match2[0]) {
         if (!silent) {
           const token = state.push("text_special", "", 0);
@@ -8774,7 +7685,7 @@ function entity(state, silent) {
   return false;
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/balance_pairs.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/balance_pairs.mjs
 function processDelimiters(delimiters) {
   const openersBottom = {};
   const max = delimiters.length;
@@ -8838,7 +7749,7 @@ function link_pairs(state) {
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/rules_inline/fragments_join.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/rules_inline/fragments_join.mjs
 function fragments_join(state) {
   let curr, last;
   let level = 0;
@@ -8862,7 +7773,7 @@ function fragments_join(state) {
   }
 }
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/parser_inline.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/parser_inline.mjs
 var _rules3 = [
   ["text", text],
   ["linkify", linkify2],
@@ -8887,12 +7798,12 @@ var _rules22 = [
 ];
 function ParserInline() {
   this.ruler = new ruler_default();
-  for (let i = 0; i < _rules3.length; i++) {
-    this.ruler.push(_rules3[i][0], _rules3[i][1]);
+  for (let i2 = 0; i2 < _rules3.length; i2++) {
+    this.ruler.push(_rules3[i2][0], _rules3[i2][1]);
   }
   this.ruler2 = new ruler_default();
-  for (let i = 0; i < _rules22.length; i++) {
-    this.ruler2.push(_rules22[i][0], _rules22[i][1]);
+  for (let i2 = 0; i2 < _rules22.length; i2++) {
+    this.ruler2.push(_rules22[i2][0], _rules22[i2][1]);
   }
 }
 ParserInline.prototype.skipToken = function(state) {
@@ -8907,9 +7818,9 @@ ParserInline.prototype.skipToken = function(state) {
   }
   let ok = false;
   if (state.level < maxNesting) {
-    for (let i = 0; i < len; i++) {
+    for (let i2 = 0; i2 < len; i2++) {
       state.level++;
-      ok = rules[i](state, true);
+      ok = rules[i2](state, true);
       state.level--;
       if (ok) {
         if (pos >= state.pos) {
@@ -8935,8 +7846,8 @@ ParserInline.prototype.tokenize = function(state) {
     const prevPos = state.pos;
     let ok = false;
     if (state.level < maxNesting) {
-      for (let i = 0; i < len; i++) {
-        ok = rules[i](state, false);
+      for (let i2 = 0; i2 < len; i2++) {
+        ok = rules[i2](state, false);
         if (ok) {
           if (prevPos >= state.pos) {
             throw new Error("inline rule didn't increment state.pos");
@@ -8962,14 +7873,14 @@ ParserInline.prototype.parse = function(str, md, env, outTokens) {
   this.tokenize(state);
   const rules = this.ruler2.getRules("");
   const len = rules.length;
-  for (let i = 0; i < len; i++) {
-    rules[i](state);
+  for (let i2 = 0; i2 < len; i2++) {
+    rules[i2](state);
   }
 };
 ParserInline.prototype.State = state_inline_default;
 var parser_inline_default = ParserInline;
 
-// node_modules/.pnpm/linkify-it@5.0.0/node_modules/linkify-it/lib/re.mjs
+// node_modules/.pnpm/linkify-it@5.0.2/node_modules/linkify-it/lib/re.mjs
 function re_default(opts) {
   const re = {};
   opts = opts || {};
@@ -8980,38 +7891,38 @@ function re_default(opts) {
   re.src_ZPCc = [re.src_Z, re.src_P, re.src_Cc].join("|");
   re.src_ZCc = [re.src_Z, re.src_Cc].join("|");
   const text_separators = "[><\uFF5C]";
-  re.src_pseudo_letter = "(?:(?!" + text_separators + "|" + re.src_ZPCc + ")" + re.src_Any + ")";
+  re.src_pseudo_letter = `(?:(?!${text_separators}|${re.src_ZPCc})${re.src_Any})`;
   re.src_ip4 = "(?:(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)";
-  re.src_auth = "(?:(?:(?!" + re.src_ZCc + "|[@/\\[\\]()]).)+@)?";
+  re.src_auth = `(?:(?:(?!${re.src_ZCc}|[@/\\[\\]()]).){1,50}@)?`;
   re.src_port = "(?::(?:6(?:[0-4]\\d{3}|5(?:[0-4]\\d{2}|5(?:[0-2]\\d|3[0-5])))|[1-5]?\\d{1,4}))?";
-  re.src_host_terminator = "(?=$|" + text_separators + "|" + re.src_ZPCc + ")(?!" + (opts["---"] ? "-(?!--)|" : "-|") + "_|:\\d|\\.-|\\.(?!$|" + re.src_ZPCc + "))";
-  re.src_path = "(?:[/?#](?:(?!" + re.src_ZCc + "|" + text_separators + `|[()[\\]{}.,"'?!\\-;]).|\\[(?:(?!` + re.src_ZCc + "|\\]).)*\\]|\\((?:(?!" + re.src_ZCc + "|[)]).)*\\)|\\{(?:(?!" + re.src_ZCc + '|[}]).)*\\}|\\"(?:(?!' + re.src_ZCc + `|["]).)+\\"|\\'(?:(?!` + re.src_ZCc + "|[']).)+\\'|\\'(?=" + re.src_pseudo_letter + "|[-])|\\.{2,}[a-zA-Z0-9%/&]|\\.(?!" + re.src_ZCc + "|[.]|$)|" + (opts["---"] ? "\\-(?!--(?:[^-]|$))(?:-*)|" : "\\-+|") + // allow `,,,` in paths
-  ",(?!" + re.src_ZCc + "|$)|;(?!" + re.src_ZCc + "|$)|\\!+(?!" + re.src_ZCc + "|[!]|$)|\\?(?!" + re.src_ZCc + "|[?]|$))+|\\/)?";
-  re.src_email_name = '[\\-;:&=\\+\\$,\\.a-zA-Z0-9_][\\-;:&=\\+\\$,\\"\\.a-zA-Z0-9_]*';
+  re.src_host_terminator = `(?=$|${text_separators}|${re.src_ZPCc})(?!${opts["---"] ? "-(?!--)|" : "-|"}_|:\\d|\\.-|\\.(?!$|${re.src_ZPCc}))`;
+  re.src_path = `(?:[/?#](?:(?!${re.src_ZCc}|${text_separators}|[()[\\]{}.,"'?!\\-;]).|\\[(?:(?!${re.src_ZCc}|\\]).)*\\]|\\((?:(?!${re.src_ZCc}|[)]).)*\\)|\\{(?:(?!${re.src_ZCc}|[}]).)*\\}|\\"(?:(?!${re.src_ZCc}|["]).)+\\"|\\'(?:(?!${re.src_ZCc}|[']).)+\\'|\\'(?=${re.src_pseudo_letter}|[-])|\\.{2,}[a-zA-Z0-9%/&]|\\.(?!${re.src_ZCc}|[.]|$)|` + (opts["---"] ? "\\-(?!--(?:[^-]|$))(?:-*)|" : "\\-+|") + // allow `,,,` in paths
+  `,(?!${re.src_ZCc}|$)|;(?!${re.src_ZCc}|$)|\\!+(?!${re.src_ZCc}|[!]|$)|\\?(?!${re.src_ZCc}|[?]|$))+|\\/)?`;
+  re.src_email_name = '[\\-;:&=\\+\\$,\\.a-zA-Z0-9_][\\-;:&=\\+\\$,\\"\\.a-zA-Z0-9_]{0,63}';
   re.src_xn = "xn--[a-z0-9\\-]{1,59}";
   re.src_domain_root = // Allow letters & digits (http://test1)
-  "(?:" + re.src_xn + "|" + re.src_pseudo_letter + "{1,63})";
-  re.src_domain = "(?:" + re.src_xn + "|(?:" + re.src_pseudo_letter + ")|(?:" + re.src_pseudo_letter + "(?:-|" + re.src_pseudo_letter + "){0,61}" + re.src_pseudo_letter + "))";
-  re.src_host = "(?:(?:(?:(?:" + re.src_domain + ")\\.)*" + re.src_domain + "))";
-  re.tpl_host_fuzzy = "(?:" + re.src_ip4 + "|(?:(?:(?:" + re.src_domain + ")\\.)+(?:%TLDS%)))";
-  re.tpl_host_no_ip_fuzzy = "(?:(?:(?:" + re.src_domain + ")\\.)+(?:%TLDS%))";
+  "(?:" + re.src_xn + `|${re.src_pseudo_letter}{1,63})`;
+  re.src_domain = "(?:" + re.src_xn + `|(?:${re.src_pseudo_letter})|(?:${re.src_pseudo_letter}(?:-|${re.src_pseudo_letter}){0,61}${re.src_pseudo_letter}))`;
+  re.src_host = `(?:(?:(?:(?:${re.src_domain})\\.)*${re.src_domain}))`;
+  re.tpl_host_fuzzy = "(?:" + re.src_ip4 + `|(?:(?:(?:${re.src_domain})\\.)+(?:%TLDS%)))`;
+  re.tpl_host_no_ip_fuzzy = `(?:(?:(?:${re.src_domain})\\.)+(?:%TLDS%))`;
   re.src_host_strict = re.src_host + re.src_host_terminator;
   re.tpl_host_fuzzy_strict = re.tpl_host_fuzzy + re.src_host_terminator;
   re.src_host_port_strict = re.src_host + re.src_port + re.src_host_terminator;
   re.tpl_host_port_fuzzy_strict = re.tpl_host_fuzzy + re.src_port + re.src_host_terminator;
   re.tpl_host_port_no_ip_fuzzy_strict = re.tpl_host_no_ip_fuzzy + re.src_port + re.src_host_terminator;
-  re.tpl_host_fuzzy_test = "localhost|www\\.|\\.\\d{1,3}\\.|(?:\\.(?:%TLDS%)(?:" + re.src_ZPCc + "|>|$))";
-  re.tpl_email_fuzzy = "(^|" + text_separators + '|"|\\(|' + re.src_ZCc + ")(" + re.src_email_name + "@" + re.tpl_host_fuzzy_strict + ")";
+  re.tpl_host_fuzzy_test = `localhost|www\\.|\\.\\d{1,3}\\.|(?:\\.(?:%TLDS%)(?:${re.src_ZPCc}|>|$))`;
+  re.tpl_email_fuzzy = `(^|${text_separators}|"|\\(|${re.src_ZCc})(${re.src_email_name}@${re.tpl_host_fuzzy_strict})`;
   re.tpl_link_fuzzy = // Fuzzy link can't be prepended with .:/\- and non punctuation.
   // but can start with > (markdown blockquote)
-  "(^|(?![.:/\\-_@])(?:[$+<=>^`|\uFF5C]|" + re.src_ZPCc + "))((?![$+<=>^`|\uFF5C])" + re.tpl_host_port_fuzzy_strict + re.src_path + ")";
+  `(^|(?![.:/\\-_@])(?:[$+<=>^\`|\uFF5C]|${re.src_ZPCc}))((?![$+<=>^\`|\uFF5C])${re.tpl_host_port_fuzzy_strict}${re.src_path})`;
   re.tpl_link_no_ip_fuzzy = // Fuzzy link can't be prepended with .:/\- and non punctuation.
   // but can start with > (markdown blockquote)
-  "(^|(?![.:/\\-_@])(?:[$+<=>^`|\uFF5C]|" + re.src_ZPCc + "))((?![$+<=>^`|\uFF5C])" + re.tpl_host_port_no_ip_fuzzy_strict + re.src_path + ")";
+  `(^|(?![.:/\\-_@])(?:[$+<=>^\`|\uFF5C]|${re.src_ZPCc}))((?![$+<=>^\`|\uFF5C])${re.tpl_host_port_no_ip_fuzzy_strict}${re.src_path})`;
   return re;
 }
 
-// node_modules/.pnpm/linkify-it@5.0.0/node_modules/linkify-it/index.mjs
+// node_modules/.pnpm/linkify-it@5.0.2/node_modules/linkify-it/index.mjs
 function assign2(obj) {
   const sources = Array.prototype.slice.call(arguments, 1);
   sources.forEach(function(source) {
@@ -9058,7 +7969,7 @@ var defaultSchemas = {
       const tail = text2.slice(pos);
       if (!self.re.http) {
         self.re.http = new RegExp(
-          "^\\/\\/" + self.re.src_auth + self.re.src_host_port_strict + self.re.src_path,
+          `^\\/\\/${self.re.src_auth}${self.re.src_host_port_strict}${self.re.src_path}`,
           "i"
         );
       }
@@ -9077,7 +7988,7 @@ var defaultSchemas = {
         self.re.no_http = new RegExp(
           "^" + self.re.src_auth + // Don't allow single-level domains, because of false positives like '//test'
           // with code comments
-          "(?:localhost|(?:(?:" + self.re.src_domain + ")\\.)+" + self.re.src_domain_root + ")" + self.re.src_port + self.re.src_host_terminator + self.re.src_path,
+          `(?:localhost|(?:(?:${self.re.src_domain})\\.)+${self.re.src_domain_root})` + self.re.src_port + self.re.src_host_terminator + self.re.src_path,
           "i"
         );
       }
@@ -9098,7 +8009,7 @@ var defaultSchemas = {
       const tail = text2.slice(pos);
       if (!self.re.mailto) {
         self.re.mailto = new RegExp(
-          "^" + self.re.src_email_name + "@" + self.re.src_host_strict,
+          `^${self.re.src_email_name}@${self.re.src_host_strict}`,
           "i"
         );
       }
@@ -9111,10 +8022,6 @@ var defaultSchemas = {
 };
 var tlds_2ch_src_re = "a[cdefgilmnoqrstuwxz]|b[abdefghijmnorstvwyz]|c[acdfghiklmnoruvwxyz]|d[ejkmoz]|e[cegrstu]|f[ijkmor]|g[abdefghilmnpqrstuwy]|h[kmnrtu]|i[delmnoqrst]|j[emop]|k[eghimnprwyz]|l[abcikrstuvy]|m[acdeghklmnopqrstuvwxyz]|n[acefgilopruz]|om|p[aefghklmnrstwy]|qa|r[eosuw]|s[abcdeghijklmnortuvxyz]|t[cdfghjklmnortvwz]|u[agksyz]|v[aceginu]|w[fs]|y[et]|z[amw]";
 var tlds_default = "biz|com|edu|gov|net|org|pro|web|xxx|aero|asia|coop|info|museum|name|shop|\u0440\u0444".split("|");
-function resetScanCache(self) {
-  self.__index__ = -1;
-  self.__text_cache__ = "";
-}
 function createValidator(re) {
   return function(text2, pos) {
     const tail = text2.slice(pos);
@@ -9142,13 +8049,16 @@ function compile(self) {
     return tpl.replace("%TLDS%", re.src_tlds);
   }
   re.email_fuzzy = RegExp(untpl(re.tpl_email_fuzzy), "i");
+  re.email_fuzzy_global = RegExp(untpl(re.tpl_email_fuzzy), "ig");
   re.link_fuzzy = RegExp(untpl(re.tpl_link_fuzzy), "i");
+  re.link_fuzzy_global = RegExp(untpl(re.tpl_link_fuzzy), "ig");
   re.link_no_ip_fuzzy = RegExp(untpl(re.tpl_link_no_ip_fuzzy), "i");
+  re.link_no_ip_fuzzy_global = RegExp(untpl(re.tpl_link_no_ip_fuzzy), "ig");
   re.host_fuzzy_test = RegExp(untpl(re.tpl_host_fuzzy_test), "i");
   const aliases = [];
   self.__compiled__ = {};
   function schemaError(name, val) {
-    throw new Error('(LinkifyIt) Invalid schema "' + name + '": ' + val);
+    throw new Error(`(LinkifyIt) Invalid schema "${name}": ${val}`);
   }
   Object.keys(self.__schemas__).forEach(function(name) {
     const val = self.__schemas__[name];
@@ -9191,30 +8101,22 @@ function compile(self) {
   const slist = Object.keys(self.__compiled__).filter(function(name) {
     return name.length > 0 && self.__compiled__[name];
   }).map(escapeRE2).join("|");
-  self.re.schema_test = RegExp("(^|(?!_)(?:[><\uFF5C]|" + re.src_ZPCc + "))(" + slist + ")", "i");
-  self.re.schema_search = RegExp("(^|(?!_)(?:[><\uFF5C]|" + re.src_ZPCc + "))(" + slist + ")", "ig");
-  self.re.schema_at_start = RegExp("^" + self.re.schema_search.source, "i");
+  self.re.schema_test = RegExp(`(^|(?!_)(?:[><\uFF5C]|${re.src_ZPCc}))(${slist})`, "i");
+  self.re.schema_search = RegExp(`(^|(?!_)(?:[><\uFF5C]|${re.src_ZPCc}))(${slist})`, "ig");
+  self.re.schema_at_start = RegExp(`^${self.re.schema_search.source}`, "i");
   self.re.pretest = RegExp(
-    "(" + self.re.schema_test.source + ")|(" + self.re.host_fuzzy_test.source + ")|@",
+    `(${self.re.schema_test.source})|(${self.re.host_fuzzy_test.source})|@`,
     "i"
   );
-  resetScanCache(self);
 }
-function Match(self, shift2) {
-  const start = self.__index__;
-  const end = self.__last_index__;
-  const text2 = self.__text_cache__.slice(start, end);
-  this.schema = self.__schema__.toLowerCase();
-  this.index = start + shift2;
-  this.lastIndex = end + shift2;
-  this.raw = text2;
-  this.text = text2;
-  this.url = text2;
-}
-function createMatch(self, shift2) {
-  const match2 = new Match(self, shift2);
-  self.__compiled__[match2.schema].normalize(match2, self);
-  return match2;
+function Match(text2, schema3, index, lastIndex) {
+  const raw = text2.slice(index, lastIndex);
+  this.schema = schema3.toLowerCase();
+  this.index = index;
+  this.lastIndex = lastIndex;
+  this.raw = raw;
+  this.text = raw;
+  this.url = raw;
 }
 function LinkifyIt(schemas, options) {
   if (!(this instanceof LinkifyIt)) {
@@ -9227,10 +8129,6 @@ function LinkifyIt(schemas, options) {
     }
   }
   this.__opts__ = assign2({}, defaultOptions, options);
-  this.__index__ = -1;
-  this.__last_index__ = -1;
-  this.__schema__ = "";
-  this.__text_cache__ = "";
   this.__schemas__ = assign2({}, defaultSchemas, schemas);
   this.__compiled__ = {};
   this.__tlds__ = tlds_default;
@@ -9248,55 +8146,34 @@ LinkifyIt.prototype.set = function set(options) {
   return this;
 };
 LinkifyIt.prototype.test = function test(text2) {
-  this.__text_cache__ = text2;
-  this.__index__ = -1;
   if (!text2.length) {
     return false;
   }
-  let m, ml, me, len, shift2, next, re, tld_pos, at_pos;
+  let m, re;
   if (this.re.schema_test.test(text2)) {
     re = this.re.schema_search;
     re.lastIndex = 0;
     while ((m = re.exec(text2)) !== null) {
-      len = this.testSchemaAt(text2, m[2], re.lastIndex);
-      if (len) {
-        this.__schema__ = m[2];
-        this.__index__ = m.index + m[1].length;
-        this.__last_index__ = m.index + m[0].length + len;
-        break;
+      if (this.testSchemaAt(text2, m[2], re.lastIndex)) {
+        return true;
       }
     }
   }
   if (this.__opts__.fuzzyLink && this.__compiled__["http:"]) {
-    tld_pos = text2.search(this.re.host_fuzzy_test);
-    if (tld_pos >= 0) {
-      if (this.__index__ < 0 || tld_pos < this.__index__) {
-        if ((ml = text2.match(this.__opts__.fuzzyIP ? this.re.link_fuzzy : this.re.link_no_ip_fuzzy)) !== null) {
-          shift2 = ml.index + ml[1].length;
-          if (this.__index__ < 0 || shift2 < this.__index__) {
-            this.__schema__ = "";
-            this.__index__ = shift2;
-            this.__last_index__ = ml.index + ml[0].length;
-          }
-        }
+    if (text2.search(this.re.host_fuzzy_test) >= 0) {
+      if (text2.match(this.__opts__.fuzzyIP ? this.re.link_fuzzy : this.re.link_no_ip_fuzzy) !== null) {
+        return true;
       }
     }
   }
   if (this.__opts__.fuzzyEmail && this.__compiled__["mailto:"]) {
-    at_pos = text2.indexOf("@");
-    if (at_pos >= 0) {
-      if ((me = text2.match(this.re.email_fuzzy)) !== null) {
-        shift2 = me.index + me[1].length;
-        next = me.index + me[0].length;
-        if (this.__index__ < 0 || shift2 < this.__index__ || shift2 === this.__index__ && next > this.__last_index__) {
-          this.__schema__ = "mailto:";
-          this.__index__ = shift2;
-          this.__last_index__ = next;
-        }
+    if (text2.indexOf("@") >= 0) {
+      if (text2.match(this.re.email_fuzzy) !== null) {
+        return true;
       }
     }
   }
-  return this.__index__ >= 0;
+  return false;
 };
 LinkifyIt.prototype.pretest = function pretest(text2) {
   return this.re.pretest.test(text2);
@@ -9309,16 +8186,87 @@ LinkifyIt.prototype.testSchemaAt = function testSchemaAt(text2, schema3, pos) {
 };
 LinkifyIt.prototype.match = function match(text2) {
   const result = [];
-  let shift2 = 0;
-  if (this.__index__ >= 0 && this.__text_cache__ === text2) {
-    result.push(createMatch(this, shift2));
-    shift2 = this.__last_index__;
+  const type_schemed = [];
+  const type_fuzzy_link = [];
+  const type_fuzzy_email = [];
+  let m, len, re;
+  function choose(a, b) {
+    if (!a) {
+      return b;
+    }
+    if (!b) {
+      return a;
+    }
+    if (a.index !== b.index) {
+      return a.index < b.index ? a : b;
+    }
+    return a.lastIndex >= b.lastIndex ? a : b;
   }
-  let tail = shift2 ? text2.slice(shift2) : text2;
-  while (this.test(tail)) {
-    result.push(createMatch(this, shift2));
-    tail = tail.slice(this.__last_index__);
-    shift2 += this.__last_index__;
+  if (!text2.length) {
+    return null;
+  }
+  if (this.re.schema_test.test(text2)) {
+    re = this.re.schema_search;
+    re.lastIndex = 0;
+    while ((m = re.exec(text2)) !== null) {
+      len = this.testSchemaAt(text2, m[2], re.lastIndex);
+      if (len) {
+        type_schemed.push({
+          schema: m[2],
+          index: m.index + m[1].length,
+          lastIndex: m.index + m[0].length + len
+        });
+      }
+    }
+  }
+  if (this.__opts__.fuzzyLink && this.__compiled__["http:"]) {
+    re = this.__opts__.fuzzyIP ? this.re.link_fuzzy_global : this.re.link_no_ip_fuzzy_global;
+    re.lastIndex = 0;
+    while ((m = re.exec(text2)) !== null) {
+      type_fuzzy_link.push({
+        schema: "",
+        index: m.index + m[1].length,
+        lastIndex: m.index + m[0].length
+      });
+    }
+  }
+  if (this.__opts__.fuzzyEmail && this.__compiled__["mailto:"]) {
+    re = this.re.email_fuzzy_global;
+    re.lastIndex = 0;
+    while ((m = re.exec(text2)) !== null) {
+      type_fuzzy_email.push({
+        schema: "mailto:",
+        index: m.index + m[1].length,
+        lastIndex: m.index + m[0].length
+      });
+    }
+  }
+  const indexes = [0, 0, 0];
+  let lastIndex = 0;
+  for (; ; ) {
+    const candidates = [
+      type_schemed[indexes[0]],
+      type_fuzzy_email[indexes[1]],
+      type_fuzzy_link[indexes[2]]
+    ];
+    const candidate = choose(choose(candidates[0], candidates[1]), candidates[2]);
+    if (!candidate) {
+      break;
+    }
+    if (candidate === candidates[0]) {
+      indexes[0]++;
+    } else if (candidate === candidates[1]) {
+      indexes[1]++;
+    } else {
+      indexes[2]++;
+    }
+    if (candidate.index < lastIndex) {
+      continue;
+    }
+    const match2 = new Match(text2, candidate.schema, candidate.index, candidate.lastIndex);
+    this.__compiled__[match2.schema].normalize(match2, this);
+    result.push(match2);
+    lastIndex = candidate.lastIndex;
   }
   if (result.length) {
     return result;
@@ -9326,17 +8274,14 @@ LinkifyIt.prototype.match = function match(text2) {
   return null;
 };
 LinkifyIt.prototype.matchAtStart = function matchAtStart(text2) {
-  this.__text_cache__ = text2;
-  this.__index__ = -1;
   if (!text2.length) return null;
   const m = this.re.schema_at_start.exec(text2);
   if (!m) return null;
   const len = this.testSchemaAt(text2, m[2], m[0].length);
   if (!len) return null;
-  this.__schema__ = m[2];
-  this.__index__ = m.index + m[1].length;
-  this.__last_index__ = m.index + m[0].length + len;
-  return createMatch(this, 0);
+  const match2 = new Match(text2, m[2], m.index + m[1].length, m.index + m[0].length + len);
+  this.__compiled__[match2.schema].normalize(match2, this);
+  return match2;
 };
 LinkifyIt.prototype.tlds = function tlds(list2, keepOld) {
   list2 = Array.isArray(list2) ? list2 : [list2];
@@ -9354,10 +8299,10 @@ LinkifyIt.prototype.tlds = function tlds(list2, keepOld) {
 };
 LinkifyIt.prototype.normalize = function normalize2(match2) {
   if (!match2.schema) {
-    match2.url = "http://" + match2.url;
+    match2.url = `http://${match2.url}`;
   }
   if (match2.schema === "mailto:" && !/^mailto:/i.test(match2.url)) {
-    match2.url = "mailto:" + match2.url;
+    match2.url = `mailto:${match2.url}`;
   }
 };
 LinkifyIt.prototype.onCompile = function onCompile() {
@@ -9456,7 +8401,7 @@ var adapt = function(delta, numPoints, firstTime) {
 var decode2 = function(input) {
   const output = [];
   const inputLength = input.length;
-  let i = 0;
+  let i2 = 0;
   let n = initialN;
   let bias = initialBias;
   let basic = input.lastIndexOf(delimiter);
@@ -9470,7 +8415,7 @@ var decode2 = function(input) {
     output.push(input.charCodeAt(j));
   }
   for (let index = basic > 0 ? basic + 1 : 0; index < inputLength; ) {
-    const oldi = i;
+    const oldi = i2;
     for (let w = 1, k = base; ; k += base) {
       if (index >= inputLength) {
         error("invalid-input");
@@ -9479,10 +8424,10 @@ var decode2 = function(input) {
       if (digit >= base) {
         error("invalid-input");
       }
-      if (digit > floor((maxInt - i) / w)) {
+      if (digit > floor((maxInt - i2) / w)) {
         error("overflow");
       }
-      i += digit * w;
+      i2 += digit * w;
       const t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
       if (digit < t) {
         break;
@@ -9494,13 +8439,13 @@ var decode2 = function(input) {
       w *= baseMinusT;
     }
     const out = output.length + 1;
-    bias = adapt(i - oldi, out, oldi == 0);
-    if (floor(i / out) > maxInt - n) {
+    bias = adapt(i2 - oldi, out, oldi == 0);
+    if (floor(i2 / out) > maxInt - n) {
       error("overflow");
     }
-    n += floor(i / out);
-    i %= out;
-    output.splice(i++, 0, n);
+    n += floor(i2 / out);
+    i2 %= out;
+    output.splice(i2++, 0, n);
   }
   return String.fromCodePoint(...output);
 };
@@ -9598,7 +8543,7 @@ var punycode = {
 };
 var punycode_es6_default = punycode;
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/presets/default.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/presets/default.mjs
 var default_default = {
   options: {
     // Enable HTML tags in source
@@ -9637,7 +8582,7 @@ var default_default = {
   }
 };
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/presets/zero.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/presets/zero.mjs
 var zero_default = {
   options: {
     // Enable HTML tags in source
@@ -9695,7 +8640,7 @@ var zero_default = {
   }
 };
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/presets/commonmark.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/presets/commonmark.mjs
 var commonmark_default = {
   options: {
     // Enable HTML tags in source
@@ -9772,7 +8717,7 @@ var commonmark_default = {
   }
 };
 
-// node_modules/.pnpm/markdown-it@14.1.0/node_modules/markdown-it/lib/index.mjs
+// node_modules/.pnpm/markdown-it@14.3.0/node_modules/markdown-it/lib/index.mjs
 var config = {
   default: default_default,
   zero: zero_default,
@@ -9929,7 +8874,7 @@ MarkdownIt.prototype.renderInline = function(src, env) {
 };
 var lib_default = MarkdownIt;
 
-// node_modules/.pnpm/prosemirror-markdown@1.13.1/node_modules/prosemirror-markdown/dist/index.js
+// node_modules/.pnpm/prosemirror-markdown@1.13.5/node_modules/prosemirror-markdown/dist/index.js
 var schema2 = new Schema({
   nodes: {
     doc: {
@@ -10091,6 +9036,7 @@ var schema2 = new Schema({
       }
     },
     code: {
+      code: true,
       parseDOM: [{ tag: "code" }],
       toDOM() {
         return ["code"];
@@ -10138,12 +9084,12 @@ var MarkdownParseState = class {
     top.marks = mark.removeFromSet(top.marks);
   }
   parseTokens(toks) {
-    for (let i = 0; i < toks.length; i++) {
-      let tok = toks[i];
+    for (let i2 = 0; i2 < toks.length; i2++) {
+      let tok = toks[i2];
       let handler = this.tokenHandlers[tok.type];
       if (!handler)
         throw new Error("Token type `" + tok.type + "` not supported by Markdown parser");
-      handler(this, tok, toks, i);
+      handler(this, tok, toks, i2);
     }
   }
   // Add a node at the current position.
@@ -10165,9 +9111,9 @@ var MarkdownParseState = class {
     return this.addNode(info.type, info.attrs, info.content);
   }
 };
-function attrs(spec, token, tokens, i) {
+function attrs(spec, token, tokens, i2) {
   if (spec.getAttrs)
-    return spec.getAttrs(token, tokens, i);
+    return spec.getAttrs(token, tokens, i2);
   else if (spec.attrs instanceof Function)
     return spec.attrs(token);
   else
@@ -10188,28 +9134,28 @@ function tokenHandlers(schema3, tokens) {
     if (spec.block) {
       let nodeType = schema3.nodeType(spec.block);
       if (noCloseToken(spec, type)) {
-        handlers[type] = (state, tok, tokens2, i) => {
-          state.openNode(nodeType, attrs(spec, tok, tokens2, i));
+        handlers[type] = (state, tok, tokens2, i2) => {
+          state.openNode(nodeType, attrs(spec, tok, tokens2, i2));
           state.addText(withoutTrailingNewline(tok.content));
           state.closeNode();
         };
       } else {
-        handlers[type + "_open"] = (state, tok, tokens2, i) => state.openNode(nodeType, attrs(spec, tok, tokens2, i));
+        handlers[type + "_open"] = (state, tok, tokens2, i2) => state.openNode(nodeType, attrs(spec, tok, tokens2, i2));
         handlers[type + "_close"] = (state) => state.closeNode();
       }
     } else if (spec.node) {
       let nodeType = schema3.nodeType(spec.node);
-      handlers[type] = (state, tok, tokens2, i) => state.addNode(nodeType, attrs(spec, tok, tokens2, i));
+      handlers[type] = (state, tok, tokens2, i2) => state.addNode(nodeType, attrs(spec, tok, tokens2, i2));
     } else if (spec.mark) {
       let markType = schema3.marks[spec.mark];
       if (noCloseToken(spec, type)) {
-        handlers[type] = (state, tok, tokens2, i) => {
-          state.openMark(markType.create(attrs(spec, tok, tokens2, i)));
+        handlers[type] = (state, tok, tokens2, i2) => {
+          state.openMark(markType.create(attrs(spec, tok, tokens2, i2)));
           state.addText(withoutTrailingNewline(tok.content));
           state.closeMark(markType);
         };
       } else {
-        handlers[type + "_open"] = (state, tok, tokens2, i) => state.openMark(markType.create(attrs(spec, tok, tokens2, i)));
+        handlers[type + "_open"] = (state, tok, tokens2, i2) => state.openMark(markType.create(attrs(spec, tok, tokens2, i2)));
         handlers[type + "_close"] = (state) => state.closeMark(markType);
       }
     } else if (spec.ignore) {
@@ -10261,20 +9207,20 @@ var MarkdownParser = class {
     return doc || this.schema.topNodeType.createAndFill();
   }
 };
-function listIsTight(tokens, i) {
-  while (++i < tokens.length)
-    if (tokens[i].type != "list_item_open")
-      return tokens[i].hidden;
+function listIsTight(tokens, i2) {
+  while (++i2 < tokens.length)
+    if (tokens[i2].type != "list_item_open")
+      return tokens[i2].hidden;
   return false;
 }
 var defaultMarkdownParser = new MarkdownParser(schema2, lib_default("commonmark", { html: false }), {
   blockquote: { block: "blockquote" },
   paragraph: { block: "paragraph" },
   list_item: { block: "list_item" },
-  bullet_list: { block: "bullet_list", getAttrs: (_, tokens, i) => ({ tight: listIsTight(tokens, i) }) },
-  ordered_list: { block: "ordered_list", getAttrs: (tok, tokens, i) => ({
+  bullet_list: { block: "bullet_list", getAttrs: (_, tokens, i2) => ({ tight: listIsTight(tokens, i2) }) },
+  ordered_list: { block: "ordered_list", getAttrs: (tok, tokens, i2) => ({
     order: +tok.attrGet("start") || 1,
-    tight: listIsTight(tokens, i)
+    tight: listIsTight(tokens, i2)
   }) },
   heading: { block: "heading", getAttrs: (tok) => ({ level: +tok.tag.slice(1) }) },
   code_block: { block: "code_block", noCloseToken: true },
@@ -10343,11 +9289,12 @@ var defaultMarkdownSerializer = new MarkdownSerializer({
     state.renderList(node, "  ", () => (node.attrs.bullet || "*") + " ");
   },
   ordered_list(state, node) {
-    let start = node.attrs.order || 1;
+    var _a2;
+    let start = (_a2 = node.attrs.order) !== null && _a2 !== void 0 ? _a2 : 1;
     let maxW = String(start + node.childCount - 1).length;
     let space = state.repeat(" ", maxW + 2);
-    state.renderList(node, space, (i) => {
-      let nStr = String(start + i);
+    state.renderList(node, space, (i2) => {
+      let nStr = String(start + i2);
       return state.repeat(" ", maxW - nStr.length) + nStr + ". ";
     });
   },
@@ -10362,8 +9309,8 @@ var defaultMarkdownSerializer = new MarkdownSerializer({
     state.write("![" + state.esc(node.attrs.alt || "") + "](" + node.attrs.src.replace(/[\(\)]/g, "\\$&") + (node.attrs.title ? ' "' + node.attrs.title.replace(/"/g, '\\"') + '"' : "") + ")");
   },
   hard_break(state, node, parent, index) {
-    for (let i = index + 1; i < parent.childCount; i++)
-      if (parent.child(i).type != node.type) {
+    for (let i2 = index + 1; i2 < parent.childCount; i2++)
+      if (parent.child(i2).type != node.type) {
         state.write("\\\n");
         return;
       }
@@ -10402,7 +9349,7 @@ function backticksFor(node, side) {
     while (m = ticks.exec(node.text))
       len = Math.max(len, m[0].length);
   let result = len > 0 && side > 0 ? " `" : "`";
-  for (let i = 0; i < len; i++)
+  for (let i2 = 0; i2 < len; i2++)
     result += "`";
   if (len > 0 && side < 0)
     result += " ";
@@ -10447,7 +9394,7 @@ var MarkdownSerializerState = class {
         let trim = /\s+$/.exec(delimMin);
         if (trim)
           delimMin = delimMin.slice(0, delimMin.length - trim[0].length);
-        for (let i = 1; i < size; i++)
+        for (let i2 = 1; i2 < size; i2++)
           this.out += delimMin + "\n";
       }
       this.closed = null;
@@ -10516,12 +9463,12 @@ var MarkdownSerializerState = class {
   */
   text(text2, escape3 = true) {
     let lines = text2.split("\n");
-    for (let i = 0; i < lines.length; i++) {
+    for (let i2 = 0; i2 < lines.length; i2++) {
       this.write();
-      if (!escape3 && lines[i][0] == "[" && /(^|[^\\])\!$/.test(this.out))
+      if (!escape3 && lines[i2][0] == "[" && /(^|[^\\])\!$/.test(this.out))
         this.out = this.out.slice(0, this.out.length - 1) + "\\!";
-      this.out += escape3 ? this.esc(lines[i], this.atBlockStart) : lines[i];
-      if (i != lines.length - 1)
+      this.out += escape3 ? this.esc(lines[i2], this.atBlockStart) : lines[i2];
+      if (i2 != lines.length - 1)
         this.out += "\n";
     }
   }
@@ -10548,7 +9495,7 @@ var MarkdownSerializerState = class {
   Render the contents of `parent` as block nodes.
   */
   renderContent(parent) {
-    parent.forEach((node, _, i) => this.render(node, parent, i));
+    parent.forEach((node, _, i2) => this.render(node, parent, i2));
   }
   /**
   Render the contents of `parent` as inline content.
@@ -10581,7 +9528,7 @@ var MarkdownSerializerState = class {
       }
       if (node && node.isText && marks2.some((mark) => {
         let info = this.getMark(mark.type.name);
-        return info && info.expelEnclosingWhitespace && (index == parent.childCount - 1 || !mark.isInSet(parent.child(index + 1).marks));
+        return info && info.expelEnclosingWhitespace && !this.isMarkAhead(parent, index + 1, mark);
       })) {
         let [_, rest, trail] = /^(.*?)(\s*)$/m.exec(node.text);
         if (trail) {
@@ -10594,8 +9541,8 @@ var MarkdownSerializerState = class {
       let inner = marks2.length ? marks2[marks2.length - 1] : null;
       let noEsc = inner && this.getMark(inner.type.name).escape === false;
       let len = marks2.length - (noEsc ? 1 : 0);
-      outer: for (let i = 0; i < len; i++) {
-        let mark = marks2[i];
+      outer: for (let i2 = 0; i2 < len; i2++) {
+        let mark = marks2[i2];
         if (!this.getMark(mark.type.name).mixable)
           break;
         for (let j = 0; j < active.length; j++) {
@@ -10603,10 +9550,10 @@ var MarkdownSerializerState = class {
           if (!this.getMark(other.type.name).mixable)
             break;
           if (mark.eq(other)) {
-            if (i > j)
-              marks2 = marks2.slice(0, j).concat(mark).concat(marks2.slice(j, i)).concat(marks2.slice(i + 1, len));
-            else if (j > i)
-              marks2 = marks2.slice(0, i).concat(marks2.slice(i + 1, j)).concat(mark).concat(marks2.slice(j, len));
+            if (i2 > j)
+              marks2 = marks2.slice(0, j).concat(mark).concat(marks2.slice(j, i2)).concat(marks2.slice(i2 + 1, len));
+            else if (j > i2)
+              marks2 = marks2.slice(0, i2).concat(marks2.slice(i2 + 1, j)).concat(mark).concat(marks2.slice(j, len));
             continue outer;
           }
         }
@@ -10653,10 +9600,10 @@ var MarkdownSerializerState = class {
     let isTight = typeof node.attrs.tight != "undefined" ? node.attrs.tight : this.options.tightLists;
     let prevTight = this.inTightList;
     this.inTightList = isTight;
-    node.forEach((child, _, i) => {
-      if (i && isTight)
+    node.forEach((child, _, i2) => {
+      if (i2 && isTight)
         this.flushClose(1);
-      this.wrapBlock(delim, firstDelim(i), node, () => this.render(child, node, i));
+      this.wrapBlock(delim, firstDelim(i2), node, () => this.render(child, node, i2));
     });
     this.inTightList = prevTight;
   }
@@ -10666,7 +9613,7 @@ var MarkdownSerializerState = class {
   have special meaning only at the start of the line.
   */
   esc(str, startOfLine = false) {
-    str = str.replace(/[`*\\~\[\]_]/g, (m, i) => m == "_" && i > 0 && i + 1 < str.length && str[i - 1].match(/\w/) && str[i + 1].match(/\w/) ? m : "\\" + m);
+    str = str.replace(/[`*\\~\[\]_]/g, (m, i2) => m == "_" && i2 > 0 && i2 + 1 < str.length && str[i2 - 1].match(/\w/) && str[i2 + 1].match(/\w/) ? m : "\\" + m);
     if (startOfLine)
       str = str.replace(/^(\+[ ]|[\-*>])/, "\\$&").replace(/^(\s*)(#{1,6})(\s|$)/, "$1\\$2$3").replace(/^(\s*\d+)\.\s/, "$1\\. ");
     if (this.options.escapeExtraCharacters)
@@ -10685,7 +9632,7 @@ var MarkdownSerializerState = class {
   */
   repeat(str, n) {
     let out = "";
-    for (let i = 0; i < n; i++)
+    for (let i2 = 0; i2 < n; i2++)
       out += str;
     return out;
   }
@@ -10707,6 +9654,1216 @@ var MarkdownSerializerState = class {
       leading: (text2.match(/^(\s+)/) || [void 0])[0],
       trailing: (text2.match(/(\s+)$/) || [void 0])[0]
     };
+  }
+  /**
+  @internal
+  */
+  isMarkAhead(parent, index, mark) {
+    for (; ; index++) {
+      if (index >= parent.childCount)
+        return false;
+      let next = parent.child(index);
+      if (next.type.name != this.options.hardBreakNodeName)
+        return mark.isInSet(next.marks);
+      index++;
+    }
+  }
+};
+
+// node_modules/.pnpm/prosemirror-transform@1.12.0/node_modules/prosemirror-transform/dist/index.js
+var lower16 = 65535;
+var factor16 = Math.pow(2, 16);
+function makeRecover(index, offset) {
+  return index + offset * factor16;
+}
+function recoverIndex(value) {
+  return value & lower16;
+}
+function recoverOffset(value) {
+  return (value - (value & lower16)) / factor16;
+}
+var DEL_BEFORE = 1;
+var DEL_AFTER = 2;
+var DEL_ACROSS = 4;
+var DEL_SIDE = 8;
+var MapResult = class {
+  /**
+  @internal
+  */
+  constructor(pos, delInfo, recover) {
+    this.pos = pos;
+    this.delInfo = delInfo;
+    this.recover = recover;
+  }
+  /**
+  Tells you whether the position was deleted, that is, whether the
+  step removed the token on the side queried (via the `assoc`)
+  argument from the document.
+  */
+  get deleted() {
+    return (this.delInfo & DEL_SIDE) > 0;
+  }
+  /**
+  Tells you whether the token before the mapped position was deleted.
+  */
+  get deletedBefore() {
+    return (this.delInfo & (DEL_BEFORE | DEL_ACROSS)) > 0;
+  }
+  /**
+  True when the token after the mapped position was deleted.
+  */
+  get deletedAfter() {
+    return (this.delInfo & (DEL_AFTER | DEL_ACROSS)) > 0;
+  }
+  /**
+  Tells whether any of the steps mapped through deletes across the
+  position (including both the token before and after the
+  position).
+  */
+  get deletedAcross() {
+    return (this.delInfo & DEL_ACROSS) > 0;
+  }
+};
+var StepMap = class _StepMap {
+  /**
+  Create a position map. The modifications to the document are
+  represented as an array of numbers, in which each group of three
+  represents a modified chunk as `[start, oldSize, newSize]`.
+  */
+  constructor(ranges, inverted = false) {
+    this.ranges = ranges;
+    this.inverted = inverted;
+    if (!ranges.length && _StepMap.empty)
+      return _StepMap.empty;
+  }
+  /**
+  @internal
+  */
+  recover(value) {
+    let diff = 0, index = recoverIndex(value);
+    if (!this.inverted)
+      for (let i2 = 0; i2 < index; i2++)
+        diff += this.ranges[i2 * 3 + 2] - this.ranges[i2 * 3 + 1];
+    return this.ranges[index * 3] + diff + recoverOffset(value);
+  }
+  mapResult(pos, assoc = 1) {
+    return this._map(pos, assoc, false);
+  }
+  map(pos, assoc = 1) {
+    return this._map(pos, assoc, true);
+  }
+  /**
+  @internal
+  */
+  _map(pos, assoc, simple) {
+    let diff = 0, oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
+    for (let i2 = 0; i2 < this.ranges.length; i2 += 3) {
+      let start = this.ranges[i2] - (this.inverted ? diff : 0);
+      if (start > pos)
+        break;
+      let oldSize = this.ranges[i2 + oldIndex], newSize = this.ranges[i2 + newIndex], end = start + oldSize;
+      if (pos <= end) {
+        let side = !oldSize ? assoc : pos == start ? -1 : pos == end ? 1 : assoc;
+        let result = start + diff + (side < 0 ? 0 : newSize);
+        if (simple)
+          return result;
+        let recover = pos == (assoc < 0 ? start : end) ? null : makeRecover(i2 / 3, pos - start);
+        let del = pos == start ? DEL_AFTER : pos == end ? DEL_BEFORE : DEL_ACROSS;
+        if (assoc < 0 ? pos != start : pos != end)
+          del |= DEL_SIDE;
+        return new MapResult(result, del, recover);
+      }
+      diff += newSize - oldSize;
+    }
+    return simple ? pos + diff : new MapResult(pos + diff, 0, null);
+  }
+  /**
+  @internal
+  */
+  touches(pos, recover) {
+    let diff = 0, index = recoverIndex(recover);
+    let oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
+    for (let i2 = 0; i2 < this.ranges.length; i2 += 3) {
+      let start = this.ranges[i2] - (this.inverted ? diff : 0);
+      if (start > pos)
+        break;
+      let oldSize = this.ranges[i2 + oldIndex], end = start + oldSize;
+      if (pos <= end && i2 == index * 3)
+        return true;
+      diff += this.ranges[i2 + newIndex] - oldSize;
+    }
+    return false;
+  }
+  /**
+  Calls the given function on each of the changed ranges included in
+  this map.
+  */
+  forEach(f) {
+    let oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
+    for (let i2 = 0, diff = 0; i2 < this.ranges.length; i2 += 3) {
+      let start = this.ranges[i2], oldStart = start - (this.inverted ? diff : 0), newStart = start + (this.inverted ? 0 : diff);
+      let oldSize = this.ranges[i2 + oldIndex], newSize = this.ranges[i2 + newIndex];
+      f(oldStart, oldStart + oldSize, newStart, newStart + newSize);
+      diff += newSize - oldSize;
+    }
+  }
+  /**
+  Create an inverted version of this map. The result can be used to
+  map positions in the post-step document to the pre-step document.
+  */
+  invert() {
+    return new _StepMap(this.ranges, !this.inverted);
+  }
+  /**
+  @internal
+  */
+  toString() {
+    return (this.inverted ? "-" : "") + JSON.stringify(this.ranges);
+  }
+  /**
+  Create a map that moves all positions by offset `n` (which may be
+  negative). This can be useful when applying steps meant for a
+  sub-document to a larger document, or vice-versa.
+  */
+  static offset(n) {
+    return n == 0 ? _StepMap.empty : new _StepMap(n < 0 ? [0, -n, 0] : [0, 0, n]);
+  }
+};
+StepMap.empty = new StepMap([]);
+var stepsByID = /* @__PURE__ */ Object.create(null);
+var Step = class {
+  /**
+  Get the step map that represents the changes made by this step,
+  and which can be used to transform between positions in the old
+  and the new document.
+  */
+  getMap() {
+    return StepMap.empty;
+  }
+  /**
+  Try to merge this step with another one, to be applied directly
+  after it. Returns the merged step when possible, null if the
+  steps can't be merged.
+  */
+  merge(other) {
+    return null;
+  }
+  /**
+  Deserialize a step from its JSON representation. Will call
+  through to the step class' own implementation of this method.
+  */
+  static fromJSON(schema3, json) {
+    if (!json || !json.stepType)
+      throw new RangeError("Invalid input for Step.fromJSON");
+    let type = stepsByID[json.stepType];
+    if (!type)
+      throw new RangeError(`No step type ${json.stepType} defined`);
+    return type.fromJSON(schema3, json);
+  }
+  /**
+  To be able to serialize steps to JSON, each step needs a string
+  ID to attach to its JSON representation. Use this method to
+  register an ID for your step classes. Try to pick something
+  that's unlikely to clash with steps from other modules.
+  */
+  static jsonID(id, stepClass) {
+    if (id in stepsByID)
+      throw new RangeError("Duplicate use of step JSON ID " + id);
+    stepsByID[id] = stepClass;
+    stepClass.prototype.jsonID = id;
+    return stepClass;
+  }
+};
+var StepResult = class _StepResult {
+  /**
+  @internal
+  */
+  constructor(doc, failed) {
+    this.doc = doc;
+    this.failed = failed;
+  }
+  /**
+  Create a successful step result.
+  */
+  static ok(doc) {
+    return new _StepResult(doc, null);
+  }
+  /**
+  Create a failed step result.
+  */
+  static fail(message) {
+    return new _StepResult(null, message);
+  }
+  /**
+  Call [`Node.replace`](https://prosemirror.net/docs/ref/#model.Node.replace) with the given
+  arguments. Create a successful result if it succeeds, and a
+  failed one if it throws a `ReplaceError`.
+  */
+  static fromReplace(doc, from, to, slice) {
+    try {
+      return _StepResult.ok(doc.replace(from, to, slice));
+    } catch (e) {
+      if (e instanceof ReplaceError)
+        return _StepResult.fail(e.message);
+      throw e;
+    }
+  }
+};
+function mapFragment(fragment, f, parent) {
+  let mapped = [];
+  for (let i2 = 0; i2 < fragment.childCount; i2++) {
+    let child = fragment.child(i2);
+    if (child.content.size)
+      child = child.copy(mapFragment(child.content, f, child));
+    if (child.isInline)
+      child = f(child, parent, i2);
+    mapped.push(child);
+  }
+  return Fragment.fromArray(mapped);
+}
+var AddMarkStep = class _AddMarkStep extends Step {
+  /**
+  Create a mark step.
+  */
+  constructor(from, to, mark) {
+    super();
+    this.from = from;
+    this.to = to;
+    this.mark = mark;
+  }
+  apply(doc) {
+    let oldSlice = doc.slice(this.from, this.to), $from = doc.resolve(this.from);
+    let parent = $from.node($from.sharedDepth(this.to));
+    let slice = new Slice(mapFragment(oldSlice.content, (node, parent2) => {
+      if (!node.isAtom || !parent2.type.allowsMarkType(this.mark.type))
+        return node;
+      return node.mark(this.mark.addToSet(node.marks));
+    }, parent), oldSlice.openStart, oldSlice.openEnd);
+    return StepResult.fromReplace(doc, this.from, this.to, slice);
+  }
+  invert() {
+    return new RemoveMarkStep(this.from, this.to, this.mark);
+  }
+  map(mapping) {
+    let from = mapping.mapResult(this.from, 1), to = mapping.mapResult(this.to, -1);
+    if (from.deleted && to.deleted || from.pos >= to.pos)
+      return null;
+    return new _AddMarkStep(from.pos, to.pos, this.mark);
+  }
+  merge(other) {
+    if (other instanceof _AddMarkStep && other.mark.eq(this.mark) && this.from <= other.to && this.to >= other.from)
+      return new _AddMarkStep(Math.min(this.from, other.from), Math.max(this.to, other.to), this.mark);
+    return null;
+  }
+  toJSON() {
+    return {
+      stepType: "addMark",
+      mark: this.mark.toJSON(),
+      from: this.from,
+      to: this.to
+    };
+  }
+  /**
+  @internal
+  */
+  static fromJSON(schema3, json) {
+    if (typeof json.from != "number" || typeof json.to != "number")
+      throw new RangeError("Invalid input for AddMarkStep.fromJSON");
+    return new _AddMarkStep(json.from, json.to, schema3.markFromJSON(json.mark));
+  }
+};
+Step.jsonID("addMark", AddMarkStep);
+var RemoveMarkStep = class _RemoveMarkStep extends Step {
+  /**
+  Create a mark-removing step.
+  */
+  constructor(from, to, mark) {
+    super();
+    this.from = from;
+    this.to = to;
+    this.mark = mark;
+  }
+  apply(doc) {
+    let oldSlice = doc.slice(this.from, this.to);
+    let slice = new Slice(mapFragment(oldSlice.content, (node) => {
+      return node.mark(this.mark.removeFromSet(node.marks));
+    }, doc), oldSlice.openStart, oldSlice.openEnd);
+    return StepResult.fromReplace(doc, this.from, this.to, slice);
+  }
+  invert() {
+    return new AddMarkStep(this.from, this.to, this.mark);
+  }
+  map(mapping) {
+    let from = mapping.mapResult(this.from, 1), to = mapping.mapResult(this.to, -1);
+    if (from.deleted && to.deleted || from.pos >= to.pos)
+      return null;
+    return new _RemoveMarkStep(from.pos, to.pos, this.mark);
+  }
+  merge(other) {
+    if (other instanceof _RemoveMarkStep && other.mark.eq(this.mark) && this.from <= other.to && this.to >= other.from)
+      return new _RemoveMarkStep(Math.min(this.from, other.from), Math.max(this.to, other.to), this.mark);
+    return null;
+  }
+  toJSON() {
+    return {
+      stepType: "removeMark",
+      mark: this.mark.toJSON(),
+      from: this.from,
+      to: this.to
+    };
+  }
+  /**
+  @internal
+  */
+  static fromJSON(schema3, json) {
+    if (typeof json.from != "number" || typeof json.to != "number")
+      throw new RangeError("Invalid input for RemoveMarkStep.fromJSON");
+    return new _RemoveMarkStep(json.from, json.to, schema3.markFromJSON(json.mark));
+  }
+};
+Step.jsonID("removeMark", RemoveMarkStep);
+var AddNodeMarkStep = class _AddNodeMarkStep extends Step {
+  /**
+  Create a node mark step.
+  */
+  constructor(pos, mark) {
+    super();
+    this.pos = pos;
+    this.mark = mark;
+  }
+  apply(doc) {
+    let node = doc.nodeAt(this.pos);
+    if (!node)
+      return StepResult.fail("No node at mark step's position");
+    let updated = node.type.create(node.attrs, null, this.mark.addToSet(node.marks));
+    return StepResult.fromReplace(doc, this.pos, this.pos + 1, new Slice(Fragment.from(updated), 0, node.isLeaf ? 0 : 1));
+  }
+  invert(doc) {
+    let node = doc.nodeAt(this.pos);
+    if (node) {
+      let newSet = this.mark.addToSet(node.marks);
+      if (newSet.length == node.marks.length) {
+        for (let i2 = 0; i2 < node.marks.length; i2++)
+          if (!node.marks[i2].isInSet(newSet))
+            return new _AddNodeMarkStep(this.pos, node.marks[i2]);
+        return new _AddNodeMarkStep(this.pos, this.mark);
+      }
+    }
+    return new RemoveNodeMarkStep(this.pos, this.mark);
+  }
+  map(mapping) {
+    let pos = mapping.mapResult(this.pos, 1);
+    return pos.deletedAfter ? null : new _AddNodeMarkStep(pos.pos, this.mark);
+  }
+  toJSON() {
+    return { stepType: "addNodeMark", pos: this.pos, mark: this.mark.toJSON() };
+  }
+  /**
+  @internal
+  */
+  static fromJSON(schema3, json) {
+    if (typeof json.pos != "number")
+      throw new RangeError("Invalid input for AddNodeMarkStep.fromJSON");
+    return new _AddNodeMarkStep(json.pos, schema3.markFromJSON(json.mark));
+  }
+};
+Step.jsonID("addNodeMark", AddNodeMarkStep);
+var RemoveNodeMarkStep = class _RemoveNodeMarkStep extends Step {
+  /**
+  Create a mark-removing step.
+  */
+  constructor(pos, mark) {
+    super();
+    this.pos = pos;
+    this.mark = mark;
+  }
+  apply(doc) {
+    let node = doc.nodeAt(this.pos);
+    if (!node)
+      return StepResult.fail("No node at mark step's position");
+    let updated = node.type.create(node.attrs, null, this.mark.removeFromSet(node.marks));
+    return StepResult.fromReplace(doc, this.pos, this.pos + 1, new Slice(Fragment.from(updated), 0, node.isLeaf ? 0 : 1));
+  }
+  invert(doc) {
+    let node = doc.nodeAt(this.pos);
+    if (!node || !this.mark.isInSet(node.marks))
+      return this;
+    return new AddNodeMarkStep(this.pos, this.mark);
+  }
+  map(mapping) {
+    let pos = mapping.mapResult(this.pos, 1);
+    return pos.deletedAfter ? null : new _RemoveNodeMarkStep(pos.pos, this.mark);
+  }
+  toJSON() {
+    return { stepType: "removeNodeMark", pos: this.pos, mark: this.mark.toJSON() };
+  }
+  /**
+  @internal
+  */
+  static fromJSON(schema3, json) {
+    if (typeof json.pos != "number")
+      throw new RangeError("Invalid input for RemoveNodeMarkStep.fromJSON");
+    return new _RemoveNodeMarkStep(json.pos, schema3.markFromJSON(json.mark));
+  }
+};
+Step.jsonID("removeNodeMark", RemoveNodeMarkStep);
+var ReplaceStep = class _ReplaceStep extends Step {
+  /**
+  The given `slice` should fit the 'gap' between `from` and
+  `to`—the depths must line up, and the surrounding nodes must be
+  able to be joined with the open sides of the slice. When
+  `structure` is true, the step will fail if the content between
+  from and to is not just a sequence of closing and then opening
+  tokens (this is to guard against rebased replace steps
+  overwriting something they weren't supposed to).
+  */
+  constructor(from, to, slice, structure = false) {
+    super();
+    this.from = from;
+    this.to = to;
+    this.slice = slice;
+    this.structure = structure;
+  }
+  apply(doc) {
+    if (this.structure && contentBetween(doc, this.from, this.to))
+      return StepResult.fail("Structure replace would overwrite content");
+    return StepResult.fromReplace(doc, this.from, this.to, this.slice);
+  }
+  getMap() {
+    return new StepMap([this.from, this.to - this.from, this.slice.size]);
+  }
+  invert(doc) {
+    return new _ReplaceStep(this.from, this.from + this.slice.size, doc.slice(this.from, this.to));
+  }
+  map(mapping) {
+    let to = mapping.mapResult(this.to, -1);
+    let from = this.from == this.to && _ReplaceStep.MAP_BIAS < 0 ? to : mapping.mapResult(this.from, 1);
+    if (from.deletedAcross && to.deletedAcross)
+      return null;
+    return new _ReplaceStep(from.pos, Math.max(from.pos, to.pos), this.slice, this.structure);
+  }
+  merge(other) {
+    if (!(other instanceof _ReplaceStep) || other.structure || this.structure)
+      return null;
+    if (this.from + this.slice.size == other.from && !this.slice.openEnd && !other.slice.openStart) {
+      let slice = this.slice.size + other.slice.size == 0 ? Slice.empty : new Slice(this.slice.content.append(other.slice.content), this.slice.openStart, other.slice.openEnd);
+      return new _ReplaceStep(this.from, this.to + (other.to - other.from), slice, this.structure);
+    } else if (other.to == this.from && !this.slice.openStart && !other.slice.openEnd) {
+      let slice = this.slice.size + other.slice.size == 0 ? Slice.empty : new Slice(other.slice.content.append(this.slice.content), other.slice.openStart, this.slice.openEnd);
+      return new _ReplaceStep(other.from, this.to, slice, this.structure);
+    } else {
+      return null;
+    }
+  }
+  toJSON() {
+    let json = { stepType: "replace", from: this.from, to: this.to };
+    if (this.slice.size)
+      json.slice = this.slice.toJSON();
+    if (this.structure)
+      json.structure = true;
+    return json;
+  }
+  /**
+  @internal
+  */
+  static fromJSON(schema3, json) {
+    if (typeof json.from != "number" || typeof json.to != "number")
+      throw new RangeError("Invalid input for ReplaceStep.fromJSON");
+    return new _ReplaceStep(json.from, json.to, Slice.fromJSON(schema3, json.slice), !!json.structure);
+  }
+};
+ReplaceStep.MAP_BIAS = 1;
+Step.jsonID("replace", ReplaceStep);
+var ReplaceAroundStep = class _ReplaceAroundStep extends Step {
+  /**
+  Create a replace-around step with the given range and gap.
+  `insert` should be the point in the slice into which the content
+  of the gap should be moved. `structure` has the same meaning as
+  it has in the [`ReplaceStep`](https://prosemirror.net/docs/ref/#transform.ReplaceStep) class.
+  */
+  constructor(from, to, gapFrom, gapTo, slice, insert, structure = false) {
+    super();
+    this.from = from;
+    this.to = to;
+    this.gapFrom = gapFrom;
+    this.gapTo = gapTo;
+    this.slice = slice;
+    this.insert = insert;
+    this.structure = structure;
+  }
+  apply(doc) {
+    if (this.structure && (contentBetween(doc, this.from, this.gapFrom) || contentBetween(doc, this.gapTo, this.to)))
+      return StepResult.fail("Structure gap-replace would overwrite content");
+    let gap = doc.slice(this.gapFrom, this.gapTo);
+    if (gap.openStart || gap.openEnd)
+      return StepResult.fail("Gap is not a flat range");
+    let inserted = this.slice.insertAt(this.insert, gap.content);
+    if (!inserted)
+      return StepResult.fail("Content does not fit in gap");
+    return StepResult.fromReplace(doc, this.from, this.to, inserted);
+  }
+  getMap() {
+    return new StepMap([
+      this.from,
+      this.gapFrom - this.from,
+      this.insert,
+      this.gapTo,
+      this.to - this.gapTo,
+      this.slice.size - this.insert
+    ]);
+  }
+  invert(doc) {
+    let gap = this.gapTo - this.gapFrom;
+    return new _ReplaceAroundStep(this.from, this.from + this.slice.size + gap, this.from + this.insert, this.from + this.insert + gap, doc.slice(this.from, this.to).removeBetween(this.gapFrom - this.from, this.gapTo - this.from), this.gapFrom - this.from, this.structure);
+  }
+  map(mapping) {
+    let from = mapping.mapResult(this.from, 1), to = mapping.mapResult(this.to, -1);
+    let gapFrom = this.from == this.gapFrom ? from.pos : mapping.map(this.gapFrom, -1);
+    let gapTo = this.to == this.gapTo ? to.pos : mapping.map(this.gapTo, 1);
+    if (from.deletedAcross && to.deletedAcross || gapFrom < from.pos || gapTo > to.pos)
+      return null;
+    return new _ReplaceAroundStep(from.pos, to.pos, gapFrom, gapTo, this.slice, this.insert, this.structure);
+  }
+  toJSON() {
+    let json = {
+      stepType: "replaceAround",
+      from: this.from,
+      to: this.to,
+      gapFrom: this.gapFrom,
+      gapTo: this.gapTo,
+      insert: this.insert
+    };
+    if (this.slice.size)
+      json.slice = this.slice.toJSON();
+    if (this.structure)
+      json.structure = true;
+    return json;
+  }
+  /**
+  @internal
+  */
+  static fromJSON(schema3, json) {
+    if (typeof json.from != "number" || typeof json.to != "number" || typeof json.gapFrom != "number" || typeof json.gapTo != "number" || typeof json.insert != "number")
+      throw new RangeError("Invalid input for ReplaceAroundStep.fromJSON");
+    return new _ReplaceAroundStep(json.from, json.to, json.gapFrom, json.gapTo, Slice.fromJSON(schema3, json.slice), json.insert, !!json.structure);
+  }
+};
+Step.jsonID("replaceAround", ReplaceAroundStep);
+function contentBetween(doc, from, to) {
+  let $from = doc.resolve(from), dist = to - from, depth = $from.depth;
+  while (dist > 0 && depth > 0 && $from.indexAfter(depth) == $from.node(depth).childCount) {
+    depth--;
+    dist--;
+  }
+  if (dist > 0) {
+    let next = $from.node(depth).maybeChild($from.indexAfter(depth));
+    while (dist > 0) {
+      if (!next || next.isLeaf)
+        return true;
+      next = next.firstChild;
+      dist--;
+    }
+  }
+  return false;
+}
+var AttrStep = class _AttrStep extends Step {
+  /**
+  Construct an attribute step.
+  */
+  constructor(pos, attr, value) {
+    super();
+    this.pos = pos;
+    this.attr = attr;
+    this.value = value;
+  }
+  apply(doc) {
+    let node = doc.nodeAt(this.pos);
+    if (!node)
+      return StepResult.fail("No node at attribute step's position");
+    let attrs2 = /* @__PURE__ */ Object.create(null);
+    for (let name in node.attrs)
+      attrs2[name] = node.attrs[name];
+    attrs2[this.attr] = this.value;
+    let updated = node.type.create(attrs2, null, node.marks);
+    return StepResult.fromReplace(doc, this.pos, this.pos + 1, new Slice(Fragment.from(updated), 0, node.isLeaf ? 0 : 1));
+  }
+  getMap() {
+    return StepMap.empty;
+  }
+  invert(doc) {
+    return new _AttrStep(this.pos, this.attr, doc.nodeAt(this.pos).attrs[this.attr]);
+  }
+  map(mapping) {
+    let pos = mapping.mapResult(this.pos, 1);
+    return pos.deletedAfter ? null : new _AttrStep(pos.pos, this.attr, this.value);
+  }
+  toJSON() {
+    return { stepType: "attr", pos: this.pos, attr: this.attr, value: this.value };
+  }
+  static fromJSON(schema3, json) {
+    if (typeof json.pos != "number" || typeof json.attr != "string")
+      throw new RangeError("Invalid input for AttrStep.fromJSON");
+    return new _AttrStep(json.pos, json.attr, json.value);
+  }
+};
+Step.jsonID("attr", AttrStep);
+var DocAttrStep = class _DocAttrStep extends Step {
+  /**
+  Construct an attribute step.
+  */
+  constructor(attr, value) {
+    super();
+    this.attr = attr;
+    this.value = value;
+  }
+  apply(doc) {
+    let attrs2 = /* @__PURE__ */ Object.create(null);
+    for (let name in doc.attrs)
+      attrs2[name] = doc.attrs[name];
+    attrs2[this.attr] = this.value;
+    let updated = doc.type.create(attrs2, doc.content, doc.marks);
+    return StepResult.ok(updated);
+  }
+  getMap() {
+    return StepMap.empty;
+  }
+  invert(doc) {
+    return new _DocAttrStep(this.attr, doc.attrs[this.attr]);
+  }
+  map(mapping) {
+    return this;
+  }
+  toJSON() {
+    return { stepType: "docAttr", attr: this.attr, value: this.value };
+  }
+  static fromJSON(schema3, json) {
+    if (typeof json.attr != "string")
+      throw new RangeError("Invalid input for DocAttrStep.fromJSON");
+    return new _DocAttrStep(json.attr, json.value);
+  }
+};
+Step.jsonID("docAttr", DocAttrStep);
+var TransformError = class extends Error {
+};
+TransformError = function TransformError2(message) {
+  let err = Error.call(this, message);
+  err.__proto__ = TransformError2.prototype;
+  return err;
+};
+TransformError.prototype = Object.create(Error.prototype);
+TransformError.prototype.constructor = TransformError;
+TransformError.prototype.name = "TransformError";
+
+// node_modules/.pnpm/prosemirror-state@1.4.4/node_modules/prosemirror-state/dist/index.js
+var classesById = /* @__PURE__ */ Object.create(null);
+var Selection = class {
+  /**
+  Initialize a selection with the head and anchor and ranges. If no
+  ranges are given, constructs a single range across `$anchor` and
+  `$head`.
+  */
+  constructor($anchor, $head, ranges) {
+    this.$anchor = $anchor;
+    this.$head = $head;
+    this.ranges = ranges || [new SelectionRange($anchor.min($head), $anchor.max($head))];
+  }
+  /**
+  The selection's anchor, as an unresolved position.
+  */
+  get anchor() {
+    return this.$anchor.pos;
+  }
+  /**
+  The selection's head.
+  */
+  get head() {
+    return this.$head.pos;
+  }
+  /**
+  The lower bound of the selection's main range.
+  */
+  get from() {
+    return this.$from.pos;
+  }
+  /**
+  The upper bound of the selection's main range.
+  */
+  get to() {
+    return this.$to.pos;
+  }
+  /**
+  The resolved lower  bound of the selection's main range.
+  */
+  get $from() {
+    return this.ranges[0].$from;
+  }
+  /**
+  The resolved upper bound of the selection's main range.
+  */
+  get $to() {
+    return this.ranges[0].$to;
+  }
+  /**
+  Indicates whether the selection contains any content.
+  */
+  get empty() {
+    let ranges = this.ranges;
+    for (let i2 = 0; i2 < ranges.length; i2++)
+      if (ranges[i2].$from.pos != ranges[i2].$to.pos)
+        return false;
+    return true;
+  }
+  /**
+  Get the content of this selection as a slice.
+  */
+  content() {
+    return this.$from.doc.slice(this.from, this.to, true);
+  }
+  /**
+  Replace the selection with a slice or, if no slice is given,
+  delete the selection. Will append to the given transaction.
+  */
+  replace(tr, content = Slice.empty) {
+    let lastNode = content.content.lastChild, lastParent = null;
+    for (let i2 = 0; i2 < content.openEnd; i2++) {
+      lastParent = lastNode;
+      lastNode = lastNode.lastChild;
+    }
+    let mapFrom = tr.steps.length, ranges = this.ranges;
+    for (let i2 = 0; i2 < ranges.length; i2++) {
+      let { $from, $to } = ranges[i2], mapping = tr.mapping.slice(mapFrom);
+      tr.replaceRange(mapping.map($from.pos), mapping.map($to.pos), i2 ? Slice.empty : content);
+      if (i2 == 0)
+        selectionToInsertionEnd(tr, mapFrom, (lastNode ? lastNode.isInline : lastParent && lastParent.isTextblock) ? -1 : 1);
+    }
+  }
+  /**
+  Replace the selection with the given node, appending the changes
+  to the given transaction.
+  */
+  replaceWith(tr, node) {
+    let mapFrom = tr.steps.length, ranges = this.ranges;
+    for (let i2 = 0; i2 < ranges.length; i2++) {
+      let { $from, $to } = ranges[i2], mapping = tr.mapping.slice(mapFrom);
+      let from = mapping.map($from.pos), to = mapping.map($to.pos);
+      if (i2) {
+        tr.deleteRange(from, to);
+      } else {
+        tr.replaceRangeWith(from, to, node);
+        selectionToInsertionEnd(tr, mapFrom, node.isInline ? -1 : 1);
+      }
+    }
+  }
+  /**
+  Find a valid cursor or leaf node selection starting at the given
+  position and searching back if `dir` is negative, and forward if
+  positive. When `textOnly` is true, only consider cursor
+  selections. Will return null when no valid selection position is
+  found.
+  */
+  static findFrom($pos, dir, textOnly = false) {
+    let inner = $pos.parent.inlineContent ? new TextSelection($pos) : findSelectionIn($pos.node(0), $pos.parent, $pos.pos, $pos.index(), dir, textOnly);
+    if (inner)
+      return inner;
+    for (let depth = $pos.depth - 1; depth >= 0; depth--) {
+      let found2 = dir < 0 ? findSelectionIn($pos.node(0), $pos.node(depth), $pos.before(depth + 1), $pos.index(depth), dir, textOnly) : findSelectionIn($pos.node(0), $pos.node(depth), $pos.after(depth + 1), $pos.index(depth) + 1, dir, textOnly);
+      if (found2)
+        return found2;
+    }
+    return null;
+  }
+  /**
+  Find a valid cursor or leaf node selection near the given
+  position. Searches forward first by default, but if `bias` is
+  negative, it will search backwards first.
+  */
+  static near($pos, bias = 1) {
+    return this.findFrom($pos, bias) || this.findFrom($pos, -bias) || new AllSelection($pos.node(0));
+  }
+  /**
+  Find the cursor or leaf node selection closest to the start of
+  the given document. Will return an
+  [`AllSelection`](https://prosemirror.net/docs/ref/#state.AllSelection) if no valid position
+  exists.
+  */
+  static atStart(doc) {
+    return findSelectionIn(doc, doc, 0, 0, 1) || new AllSelection(doc);
+  }
+  /**
+  Find the cursor or leaf node selection closest to the end of the
+  given document.
+  */
+  static atEnd(doc) {
+    return findSelectionIn(doc, doc, doc.content.size, doc.childCount, -1) || new AllSelection(doc);
+  }
+  /**
+  Deserialize the JSON representation of a selection. Must be
+  implemented for custom classes (as a static class method).
+  */
+  static fromJSON(doc, json) {
+    if (!json || !json.type)
+      throw new RangeError("Invalid input for Selection.fromJSON");
+    let cls = classesById[json.type];
+    if (!cls)
+      throw new RangeError(`No selection type ${json.type} defined`);
+    return cls.fromJSON(doc, json);
+  }
+  /**
+  To be able to deserialize selections from JSON, custom selection
+  classes must register themselves with an ID string, so that they
+  can be disambiguated. Try to pick something that's unlikely to
+  clash with classes from other modules.
+  */
+  static jsonID(id, selectionClass) {
+    if (id in classesById)
+      throw new RangeError("Duplicate use of selection JSON ID " + id);
+    classesById[id] = selectionClass;
+    selectionClass.prototype.jsonID = id;
+    return selectionClass;
+  }
+  /**
+  Get a [bookmark](https://prosemirror.net/docs/ref/#state.SelectionBookmark) for this selection,
+  which is a value that can be mapped without having access to a
+  current document, and later resolved to a real selection for a
+  given document again. (This is used mostly by the history to
+  track and restore old selections.) The default implementation of
+  this method just converts the selection to a text selection and
+  returns the bookmark for that.
+  */
+  getBookmark() {
+    return TextSelection.between(this.$anchor, this.$head).getBookmark();
+  }
+};
+Selection.prototype.visible = true;
+var SelectionRange = class {
+  /**
+  Create a range.
+  */
+  constructor($from, $to) {
+    this.$from = $from;
+    this.$to = $to;
+  }
+};
+var warnedAboutTextSelection = false;
+function checkTextSelection($pos) {
+  if (!warnedAboutTextSelection && !$pos.parent.inlineContent) {
+    warnedAboutTextSelection = true;
+    console["warn"]("TextSelection endpoint not pointing into a node with inline content (" + $pos.parent.type.name + ")");
+  }
+}
+var TextSelection = class _TextSelection extends Selection {
+  /**
+  Construct a text selection between the given points.
+  */
+  constructor($anchor, $head = $anchor) {
+    checkTextSelection($anchor);
+    checkTextSelection($head);
+    super($anchor, $head);
+  }
+  /**
+  Returns a resolved position if this is a cursor selection (an
+  empty text selection), and null otherwise.
+  */
+  get $cursor() {
+    return this.$anchor.pos == this.$head.pos ? this.$head : null;
+  }
+  map(doc, mapping) {
+    let $head = doc.resolve(mapping.map(this.head));
+    if (!$head.parent.inlineContent)
+      return Selection.near($head);
+    let $anchor = doc.resolve(mapping.map(this.anchor));
+    return new _TextSelection($anchor.parent.inlineContent ? $anchor : $head, $head);
+  }
+  replace(tr, content = Slice.empty) {
+    super.replace(tr, content);
+    if (content == Slice.empty) {
+      let marks2 = this.$from.marksAcross(this.$to);
+      if (marks2)
+        tr.ensureMarks(marks2);
+    }
+  }
+  eq(other) {
+    return other instanceof _TextSelection && other.anchor == this.anchor && other.head == this.head;
+  }
+  getBookmark() {
+    return new TextBookmark(this.anchor, this.head);
+  }
+  toJSON() {
+    return { type: "text", anchor: this.anchor, head: this.head };
+  }
+  /**
+  @internal
+  */
+  static fromJSON(doc, json) {
+    if (typeof json.anchor != "number" || typeof json.head != "number")
+      throw new RangeError("Invalid input for TextSelection.fromJSON");
+    return new _TextSelection(doc.resolve(json.anchor), doc.resolve(json.head));
+  }
+  /**
+  Create a text selection from non-resolved positions.
+  */
+  static create(doc, anchor, head = anchor) {
+    let $anchor = doc.resolve(anchor);
+    return new this($anchor, head == anchor ? $anchor : doc.resolve(head));
+  }
+  /**
+  Return a text selection that spans the given positions or, if
+  they aren't text positions, find a text selection near them.
+  `bias` determines whether the method searches forward (default)
+  or backwards (negative number) first. Will fall back to calling
+  [`Selection.near`](https://prosemirror.net/docs/ref/#state.Selection^near) when the document
+  doesn't contain a valid text position.
+  */
+  static between($anchor, $head, bias) {
+    let dPos = $anchor.pos - $head.pos;
+    if (!bias || dPos)
+      bias = dPos >= 0 ? 1 : -1;
+    if (!$head.parent.inlineContent) {
+      let found2 = Selection.findFrom($head, bias, true) || Selection.findFrom($head, -bias, true);
+      if (found2)
+        $head = found2.$head;
+      else
+        return Selection.near($head, bias);
+    }
+    if (!$anchor.parent.inlineContent) {
+      if (dPos == 0) {
+        $anchor = $head;
+      } else {
+        $anchor = (Selection.findFrom($anchor, -bias, true) || Selection.findFrom($anchor, bias, true)).$anchor;
+        if ($anchor.pos < $head.pos != dPos < 0)
+          $anchor = $head;
+      }
+    }
+    return new _TextSelection($anchor, $head);
+  }
+};
+Selection.jsonID("text", TextSelection);
+var TextBookmark = class _TextBookmark {
+  constructor(anchor, head) {
+    this.anchor = anchor;
+    this.head = head;
+  }
+  map(mapping) {
+    return new _TextBookmark(mapping.map(this.anchor), mapping.map(this.head));
+  }
+  resolve(doc) {
+    return TextSelection.between(doc.resolve(this.anchor), doc.resolve(this.head));
+  }
+};
+var NodeSelection = class _NodeSelection extends Selection {
+  /**
+  Create a node selection. Does not verify the validity of its
+  argument.
+  */
+  constructor($pos) {
+    let node = $pos.nodeAfter;
+    let $end = $pos.node(0).resolve($pos.pos + node.nodeSize);
+    super($pos, $end);
+    this.node = node;
+  }
+  map(doc, mapping) {
+    let { deleted, pos } = mapping.mapResult(this.anchor);
+    let $pos = doc.resolve(pos);
+    if (deleted)
+      return Selection.near($pos);
+    return new _NodeSelection($pos);
+  }
+  content() {
+    return new Slice(Fragment.from(this.node), 0, 0);
+  }
+  eq(other) {
+    return other instanceof _NodeSelection && other.anchor == this.anchor;
+  }
+  toJSON() {
+    return { type: "node", anchor: this.anchor };
+  }
+  getBookmark() {
+    return new NodeBookmark(this.anchor);
+  }
+  /**
+  @internal
+  */
+  static fromJSON(doc, json) {
+    if (typeof json.anchor != "number")
+      throw new RangeError("Invalid input for NodeSelection.fromJSON");
+    return new _NodeSelection(doc.resolve(json.anchor));
+  }
+  /**
+  Create a node selection from non-resolved positions.
+  */
+  static create(doc, from) {
+    return new _NodeSelection(doc.resolve(from));
+  }
+  /**
+  Determines whether the given node may be selected as a node
+  selection.
+  */
+  static isSelectable(node) {
+    return !node.isText && node.type.spec.selectable !== false;
+  }
+};
+NodeSelection.prototype.visible = false;
+Selection.jsonID("node", NodeSelection);
+var NodeBookmark = class _NodeBookmark {
+  constructor(anchor) {
+    this.anchor = anchor;
+  }
+  map(mapping) {
+    let { deleted, pos } = mapping.mapResult(this.anchor);
+    return deleted ? new TextBookmark(pos, pos) : new _NodeBookmark(pos);
+  }
+  resolve(doc) {
+    let $pos = doc.resolve(this.anchor), node = $pos.nodeAfter;
+    if (node && NodeSelection.isSelectable(node))
+      return new NodeSelection($pos);
+    return Selection.near($pos);
+  }
+};
+var AllSelection = class _AllSelection extends Selection {
+  /**
+  Create an all-selection over the given document.
+  */
+  constructor(doc) {
+    super(doc.resolve(0), doc.resolve(doc.content.size));
+  }
+  replace(tr, content = Slice.empty) {
+    if (content == Slice.empty) {
+      tr.delete(0, tr.doc.content.size);
+      let sel = Selection.atStart(tr.doc);
+      if (!sel.eq(tr.selection))
+        tr.setSelection(sel);
+    } else {
+      super.replace(tr, content);
+    }
+  }
+  toJSON() {
+    return { type: "all" };
+  }
+  /**
+  @internal
+  */
+  static fromJSON(doc) {
+    return new _AllSelection(doc);
+  }
+  map(doc) {
+    return new _AllSelection(doc);
+  }
+  eq(other) {
+    return other instanceof _AllSelection;
+  }
+  getBookmark() {
+    return AllBookmark;
+  }
+};
+Selection.jsonID("all", AllSelection);
+var AllBookmark = {
+  map() {
+    return this;
+  },
+  resolve(doc) {
+    return new AllSelection(doc);
+  }
+};
+function findSelectionIn(doc, node, pos, index, dir, text2 = false) {
+  if (node.inlineContent)
+    return TextSelection.create(doc, pos);
+  for (let i2 = index - (dir > 0 ? 0 : 1); dir > 0 ? i2 < node.childCount : i2 >= 0; i2 += dir) {
+    let child = node.child(i2);
+    if (!child.isAtom) {
+      let inner = findSelectionIn(doc, child, pos + dir, dir < 0 ? child.childCount : 0, dir, text2);
+      if (inner)
+        return inner;
+    } else if (!text2 && NodeSelection.isSelectable(child)) {
+      return NodeSelection.create(doc, pos - (dir < 0 ? child.nodeSize : 0));
+    }
+    pos += child.nodeSize * dir;
+  }
+  return null;
+}
+function selectionToInsertionEnd(tr, startLen, bias) {
+  let last = tr.steps.length - 1;
+  if (last < startLen)
+    return;
+  let step = tr.steps[last];
+  if (!(step instanceof ReplaceStep || step instanceof ReplaceAroundStep))
+    return;
+  let map2 = tr.mapping.maps[last], end;
+  map2.forEach((_from, _to, _newFrom, newTo) => {
+    if (end == null)
+      end = newTo;
+  });
+  tr.setSelection(Selection.near(tr.doc.resolve(end), bias));
+}
+function bind(f, self) {
+  return !self || !f ? f : f.bind(self);
+}
+var FieldDesc = class {
+  constructor(name, desc, self) {
+    this.name = name;
+    this.init = bind(desc.init, self);
+    this.apply = bind(desc.apply, self);
+  }
+};
+var baseFields = [
+  new FieldDesc("doc", {
+    init(config2) {
+      return config2.doc || config2.schema.topNodeType.createAndFill();
+    },
+    apply(tr) {
+      return tr.doc;
+    }
+  }),
+  new FieldDesc("selection", {
+    init(config2, instance) {
+      return config2.selection || Selection.atStart(instance.doc);
+    },
+    apply(tr) {
+      return tr.selection;
+    }
+  }),
+  new FieldDesc("storedMarks", {
+    init(config2) {
+      return config2.storedMarks || null;
+    },
+    apply(tr, _marks, _old, state) {
+      return state.selection.$cursor ? tr.storedMarks : null;
+    }
+  }),
+  new FieldDesc("scrollToSelection", {
+    init() {
+      return 0;
+    },
+    apply(tr, prev) {
+      return tr.scrolledIntoView ? prev + 1 : prev;
+    }
+  })
+];
+var keys = /* @__PURE__ */ Object.create(null);
+function createKey(name) {
+  if (name in keys)
+    return name + "$" + ++keys[name];
+  keys[name] = 0;
+  return name + "$";
+}
+var PluginKey = class {
+  /**
+  Create a plugin key.
+  */
+  constructor(name = "key") {
+    this.key = createKey(name);
+  }
+  /**
+  Get the active plugin with this key, if any, from an editor
+  state.
+  */
+  get(state) {
+    return state.config.pluginsByKey[this.key];
+  }
+  /**
+  Get the plugin's state from an editor state.
+  */
+  getState(state) {
+    return state[this.key];
   }
 };
 
@@ -10816,15 +10973,16 @@ function keyName(event) {
   return name;
 }
 
-// node_modules/.pnpm/prosemirror-keymap@1.2.2/node_modules/prosemirror-keymap/dist/index.js
-var mac2 = typeof navigator != "undefined" ? /Mac|iP(hone|[oa]d)/.test(navigator.platform) : false;
+// node_modules/.pnpm/prosemirror-keymap@1.2.3/node_modules/prosemirror-keymap/dist/index.js
+var mac2 = typeof navigator != "undefined" && /Mac|iP(hone|[oa]d)/.test(navigator.platform);
+var windows = typeof navigator != "undefined" && /Win/.test(navigator.platform);
 function normalizeKeyName(name) {
   let parts = name.split(/-(?!$)/), result = parts[parts.length - 1];
   if (result == "Space")
     result = " ";
   let alt, ctrl, shift2, meta;
-  for (let i = 0; i < parts.length - 1; i++) {
-    let mod = parts[i];
+  for (let i2 = 0; i2 < parts.length - 1; i2++) {
+    let mod = parts[i2];
     if (/^(cmd|meta|m)$/i.test(mod))
       meta = true;
     else if (/^a(lt)?$/i.test(mod))
@@ -10880,7 +11038,8 @@ function keydownHandler(bindings) {
         if (noShift && noShift(view.state, view.dispatch, view))
           return true;
       }
-      if ((event.shiftKey || event.altKey || event.metaKey || name.charCodeAt(0) > 127) && (baseName = base2[event.keyCode]) && baseName != name) {
+      if ((event.altKey || event.metaKey || event.ctrlKey) && // Ctrl-Alt may be used for AltGr on Windows
+      !(windows && event.ctrlKey && event.altKey) && (baseName = base2[event.keyCode]) && baseName != name) {
         let fromCode = map2[modifiers(baseName, event)];
         if (fromCode && fromCode(view.state, view.dispatch, view))
           return true;
@@ -10890,7 +11049,7 @@ function keydownHandler(bindings) {
   };
 }
 
-// node_modules/.pnpm/prosemirror-tables@1.6.1/node_modules/prosemirror-tables/dist/index.js
+// node_modules/.pnpm/prosemirror-tables@1.8.5/node_modules/prosemirror-tables/dist/index.js
 var readFromCache;
 var addToCache;
 if (typeof WeakMap != "undefined") {
@@ -10905,13 +11064,10 @@ if (typeof WeakMap != "undefined") {
   const cacheSize = 10;
   let cachePos = 0;
   readFromCache = (key) => {
-    for (let i = 0; i < cache.length; i += 2)
-      if (cache[i] == key)
-        return cache[i + 1];
+    for (let i2 = 0; i2 < cache.length; i2 += 2) if (cache[i2] == key) return cache[i2 + 1];
   };
   addToCache = (key, value) => {
-    if (cachePos == cacheSize)
-      cachePos = 0;
+    if (cachePos == cacheSize) cachePos = 0;
     cache[cachePos++] = key;
     return cache[cachePos++] = value;
   };
@@ -10923,63 +11079,42 @@ var TableMap = class {
     this.map = map2;
     this.problems = problems;
   }
-  // Find the dimensions of the cell at the given position.
   findCell(pos) {
-    for (let i = 0; i < this.map.length; i++) {
-      const curPos = this.map[i];
-      if (curPos != pos)
-        continue;
-      const left = i % this.width;
-      const top = i / this.width | 0;
+    for (let i2 = 0; i2 < this.map.length; i2++) {
+      const curPos = this.map[i2];
+      if (curPos != pos) continue;
+      const left = i2 % this.width;
+      const top = i2 / this.width | 0;
       let right = left + 1;
       let bottom = top + 1;
-      for (let j = 1; right < this.width && this.map[i + j] == curPos; j++) {
-        right++;
-      }
-      for (let j = 1; bottom < this.height && this.map[i + this.width * j] == curPos; j++) {
-        bottom++;
-      }
-      return { left, top, right, bottom };
+      for (let j = 1; right < this.width && this.map[i2 + j] == curPos; j++) right++;
+      for (let j = 1; bottom < this.height && this.map[i2 + this.width * j] == curPos; j++) bottom++;
+      return {
+        left,
+        top,
+        right,
+        bottom
+      };
     }
     throw new RangeError(`No cell with offset ${pos} found`);
   }
-  // Find the left side of the cell at the given position.
   colCount(pos) {
-    for (let i = 0; i < this.map.length; i++) {
-      if (this.map[i] == pos) {
-        return i % this.width;
-      }
-    }
+    for (let i2 = 0; i2 < this.map.length; i2++) if (this.map[i2] == pos) return i2 % this.width;
     throw new RangeError(`No cell with offset ${pos} found`);
   }
-  // Find the next cell in the given direction, starting from the cell
-  // at `pos`, if any.
   nextCell(pos, axis, dir) {
     const { left, right, top, bottom } = this.findCell(pos);
     if (axis == "horiz") {
-      if (dir < 0 ? left == 0 : right == this.width)
-        return null;
+      if (dir < 0 ? left == 0 : right == this.width) return null;
       return this.map[top * this.width + (dir < 0 ? left - 1 : right)];
     } else {
-      if (dir < 0 ? top == 0 : bottom == this.height)
-        return null;
+      if (dir < 0 ? top == 0 : bottom == this.height) return null;
       return this.map[left + this.width * (dir < 0 ? top - 1 : bottom)];
     }
   }
-  // Get the rectangle spanning the two given cells.
   rectBetween(a, b) {
-    const {
-      left: leftA,
-      right: rightA,
-      top: topA,
-      bottom: bottomA
-    } = this.findCell(a);
-    const {
-      left: leftB,
-      right: rightB,
-      top: topB,
-      bottom: bottomB
-    } = this.findCell(b);
+    const { left: leftA, right: rightA, top: topA, bottom: bottomA } = this.findCell(a);
+    const { left: leftB, right: rightB, top: topB, bottom: bottomB } = this.findCell(b);
     return {
       left: Math.min(leftA, leftB),
       top: Math.min(topA, topB),
@@ -10987,65 +11122,50 @@ var TableMap = class {
       bottom: Math.max(bottomA, bottomB)
     };
   }
-  // Return the position of all cells that have the top left corner in
-  // the given rectangle.
   cellsInRect(rect) {
     const result = [];
     const seen = {};
-    for (let row = rect.top; row < rect.bottom; row++) {
-      for (let col = rect.left; col < rect.right; col++) {
-        const index = row * this.width + col;
-        const pos = this.map[index];
-        if (seen[pos])
-          continue;
-        seen[pos] = true;
-        if (col == rect.left && col && this.map[index - 1] == pos || row == rect.top && row && this.map[index - this.width] == pos) {
-          continue;
-        }
-        result.push(pos);
-      }
+    for (let row = rect.top; row < rect.bottom; row++) for (let col = rect.left; col < rect.right; col++) {
+      const index = row * this.width + col;
+      const pos = this.map[index];
+      if (seen[pos]) continue;
+      seen[pos] = true;
+      if (col == rect.left && col && this.map[index - 1] == pos || row == rect.top && row && this.map[index - this.width] == pos) continue;
+      result.push(pos);
     }
     return result;
   }
-  // Return the position at which the cell at the given row and column
-  // starts, or would start, if a cell started there.
   positionAt(row, col, table2) {
-    for (let i = 0, rowStart = 0; ; i++) {
-      const rowEnd = rowStart + table2.child(i).nodeSize;
-      if (i == row) {
+    for (let i2 = 0, rowStart = 0; ; i2++) {
+      const rowEnd = rowStart + table2.child(i2).nodeSize;
+      if (i2 == row) {
         let index = col + row * this.width;
         const rowEndIndex = (row + 1) * this.width;
-        while (index < rowEndIndex && this.map[index] < rowStart)
-          index++;
+        while (index < rowEndIndex && this.map[index] < rowStart) index++;
         return index == rowEndIndex ? rowEnd - 1 : this.map[index];
       }
       rowStart = rowEnd;
     }
   }
-  // Find the table map for the given table node.
   static get(table2) {
     return readFromCache(table2) || addToCache(table2, computeMap(table2));
   }
 };
 function computeMap(table2) {
-  if (table2.type.spec.tableRole != "table")
-    throw new RangeError("Not a table node: " + table2.type.name);
+  if (table2.type.spec.tableRole != "table") throw new RangeError("Not a table node: " + table2.type.name);
   const width = findWidth(table2), height = table2.childCount;
   const map2 = [];
   let mapPos = 0;
   let problems = null;
   const colWidths = [];
-  for (let i = 0, e = width * height; i < e; i++)
-    map2[i] = 0;
+  for (let i2 = 0, e = width * height; i2 < e; i2++) map2[i2] = 0;
   for (let row = 0, pos = 0; row < height; row++) {
     const rowNode = table2.child(row);
     pos++;
-    for (let i = 0; ; i++) {
-      while (mapPos < map2.length && map2[mapPos] != 0)
-        mapPos++;
-      if (i == rowNode.childCount)
-        break;
-      const cellNode = rowNode.child(i);
+    for (let i2 = 0; ; i2++) {
+      while (mapPos < map2.length && map2[mapPos] != 0) mapPos++;
+      if (i2 == rowNode.childCount) break;
+      const cellNode = rowNode.child(i2);
       const { colspan, rowspan, colwidth } = cellNode.attrs;
       for (let h = 0; h < rowspan; h++) {
         if (h + row >= height) {
@@ -11058,24 +11178,20 @@ function computeMap(table2) {
         }
         const start = mapPos + h * width;
         for (let w = 0; w < colspan; w++) {
-          if (map2[start + w] == 0)
-            map2[start + w] = pos;
-          else
-            (problems || (problems = [])).push({
-              type: "collision",
-              row,
-              pos,
-              n: colspan - w
-            });
+          if (map2[start + w] == 0) map2[start + w] = pos;
+          else (problems || (problems = [])).push({
+            type: "collision",
+            row,
+            pos,
+            n: colspan - w
+          });
           const colW = colwidth && colwidth[w];
           if (colW) {
             const widthIndex = (start + w) % width * 2, prev = colWidths[widthIndex];
             if (prev == null || prev != colW && colWidths[widthIndex + 1] == 1) {
               colWidths[widthIndex] = colW;
               colWidths[widthIndex + 1] = 1;
-            } else if (prev == colW) {
-              colWidths[widthIndex + 1]++;
-            }
+            } else if (prev == colW) colWidths[widthIndex + 1]++;
           }
         }
       }
@@ -11084,20 +11200,19 @@ function computeMap(table2) {
     }
     const expectedPos = (row + 1) * width;
     let missing = 0;
-    while (mapPos < expectedPos)
-      if (map2[mapPos++] == 0)
-        missing++;
-    if (missing)
-      (problems || (problems = [])).push({ type: "missing", row, n: missing });
+    while (mapPos < expectedPos) if (map2[mapPos++] == 0) missing++;
+    if (missing) (problems || (problems = [])).push({
+      type: "missing",
+      row,
+      n: missing
+    });
     pos++;
   }
+  if (width === 0 || height === 0) (problems || (problems = [])).push({ type: "zero_sized" });
   const tableMap = new TableMap(width, height, map2, problems);
   let badWidths = false;
-  for (let i = 0; !badWidths && i < colWidths.length; i += 2)
-    if (colWidths[i] != null && colWidths[i + 1] < height)
-      badWidths = true;
-  if (badWidths)
-    findBadColWidths(tableMap, colWidths, table2);
+  for (let i2 = 0; !badWidths && i2 < colWidths.length; i2 += 2) if (colWidths[i2] != null && colWidths[i2 + 1] < height) badWidths = true;
+  if (badWidths) findBadColWidths(tableMap, colWidths, table2);
   return tableMap;
 }
 function findWidth(table2) {
@@ -11106,69 +11221,53 @@ function findWidth(table2) {
   for (let row = 0; row < table2.childCount; row++) {
     const rowNode = table2.child(row);
     let rowWidth = 0;
-    if (hasRowSpan)
-      for (let j = 0; j < row; j++) {
-        const prevRow = table2.child(j);
-        for (let i = 0; i < prevRow.childCount; i++) {
-          const cell = prevRow.child(i);
-          if (j + cell.attrs.rowspan > row)
-            rowWidth += cell.attrs.colspan;
-        }
+    if (hasRowSpan) for (let j = 0; j < row; j++) {
+      const prevRow = table2.child(j);
+      for (let i2 = 0; i2 < prevRow.childCount; i2++) {
+        const cell = prevRow.child(i2);
+        if (j + cell.attrs.rowspan > row) rowWidth += cell.attrs.colspan;
       }
-    for (let i = 0; i < rowNode.childCount; i++) {
-      const cell = rowNode.child(i);
-      rowWidth += cell.attrs.colspan;
-      if (cell.attrs.rowspan > 1)
-        hasRowSpan = true;
     }
-    if (width == -1)
-      width = rowWidth;
-    else if (width != rowWidth)
-      width = Math.max(width, rowWidth);
+    for (let i2 = 0; i2 < rowNode.childCount; i2++) {
+      const cell = rowNode.child(i2);
+      rowWidth += cell.attrs.colspan;
+      if (cell.attrs.rowspan > 1) hasRowSpan = true;
+    }
+    if (width == -1) width = rowWidth;
+    else if (width != rowWidth) width = Math.max(width, rowWidth);
   }
   return width;
 }
 function findBadColWidths(map2, colWidths, table2) {
-  if (!map2.problems)
-    map2.problems = [];
+  if (!map2.problems) map2.problems = [];
   const seen = {};
-  for (let i = 0; i < map2.map.length; i++) {
-    const pos = map2.map[i];
-    if (seen[pos])
-      continue;
+  for (let i2 = 0; i2 < map2.map.length; i2++) {
+    const pos = map2.map[i2];
+    if (seen[pos]) continue;
     seen[pos] = true;
     const node = table2.nodeAt(pos);
-    if (!node) {
-      throw new RangeError(`No cell with offset ${pos} found`);
-    }
+    if (!node) throw new RangeError(`No cell with offset ${pos} found`);
     let updated = null;
     const attrs2 = node.attrs;
     for (let j = 0; j < attrs2.colspan; j++) {
-      const col = (i + j) % map2.width;
-      const colWidth = colWidths[col * 2];
-      if (colWidth != null && (!attrs2.colwidth || attrs2.colwidth[j] != colWidth))
-        (updated || (updated = freshColWidth(attrs2)))[j] = colWidth;
+      const colWidth = colWidths[(i2 + j) % map2.width * 2];
+      if (colWidth != null && (!attrs2.colwidth || attrs2.colwidth[j] != colWidth)) (updated || (updated = freshColWidth(attrs2)))[j] = colWidth;
     }
-    if (updated)
-      map2.problems.unshift({
-        type: "colwidth mismatch",
-        pos,
-        colwidth: updated
-      });
+    if (updated) map2.problems.unshift({
+      type: "colwidth mismatch",
+      pos,
+      colwidth: updated
+    });
   }
 }
 function freshColWidth(attrs2) {
-  if (attrs2.colwidth)
-    return attrs2.colwidth.slice();
+  if (attrs2.colwidth) return attrs2.colwidth.slice();
   const result = [];
-  for (let i = 0; i < attrs2.colspan; i++)
-    result.push(0);
+  for (let i2 = 0; i2 < attrs2.colspan; i2++) result.push(0);
   return result;
 }
 function getCellAttrs(dom, extraAttrs) {
-  if (typeof dom === "string") {
-    return {};
-  }
+  if (typeof dom === "string") return {};
   const widthAttr = dom.getAttribute("data-colwidth");
   const widths = widthAttr && /^\d+(,\d+)*$/.test(widthAttr) ? widthAttr.split(",").map((s) => Number(s)) : null;
   const colspan = Number(dom.getAttribute("colspan") || 1);
@@ -11180,36 +11279,46 @@ function getCellAttrs(dom, extraAttrs) {
   for (const prop in extraAttrs) {
     const getter = extraAttrs[prop].getFromDOM;
     const value = getter && getter(dom);
-    if (value != null) {
-      result[prop] = value;
-    }
+    if (value != null) result[prop] = value;
   }
   return result;
 }
 function setCellAttrs(node, extraAttrs) {
   const attrs2 = {};
-  if (node.attrs.colspan != 1)
-    attrs2.colspan = node.attrs.colspan;
-  if (node.attrs.rowspan != 1)
-    attrs2.rowspan = node.attrs.rowspan;
-  if (node.attrs.colwidth)
-    attrs2["data-colwidth"] = node.attrs.colwidth.join(",");
+  if (node.attrs.colspan != 1) attrs2.colspan = node.attrs.colspan;
+  if (node.attrs.rowspan != 1) attrs2.rowspan = node.attrs.rowspan;
+  if (node.attrs.colwidth) attrs2["data-colwidth"] = node.attrs.colwidth.join(",");
   for (const prop in extraAttrs) {
     const setter = extraAttrs[prop].setDOMAttr;
-    if (setter)
-      setter(node.attrs[prop], attrs2);
+    if (setter) setter(node.attrs[prop], attrs2);
   }
   return attrs2;
+}
+function validateColwidth(value) {
+  if (value === null) return;
+  if (!Array.isArray(value)) throw new TypeError("colwidth must be null or an array");
+  for (const item of value) if (typeof item !== "number") throw new TypeError("colwidth must be null or an array of numbers");
 }
 function tableNodes(options) {
   const extraAttrs = options.cellAttributes || {};
   const cellAttrs = {
-    colspan: { default: 1 },
-    rowspan: { default: 1 },
-    colwidth: { default: null }
+    colspan: {
+      default: 1,
+      validate: "number"
+    },
+    rowspan: {
+      default: 1,
+      validate: "number"
+    },
+    colwidth: {
+      default: null,
+      validate: validateColwidth
+    }
   };
-  for (const prop in extraAttrs)
-    cellAttrs[prop] = { default: extraAttrs[prop].default };
+  for (const prop in extraAttrs) cellAttrs[prop] = {
+    default: extraAttrs[prop].default,
+    validate: extraAttrs[prop].validate
+  };
   return {
     table: {
       content: "table_row+",
@@ -11234,11 +11343,16 @@ function tableNodes(options) {
       attrs: cellAttrs,
       tableRole: "cell",
       isolating: true,
-      parseDOM: [
-        { tag: "td", getAttrs: (dom) => getCellAttrs(dom, extraAttrs) }
-      ],
+      parseDOM: [{
+        tag: "td",
+        getAttrs: (dom) => getCellAttrs(dom, extraAttrs)
+      }],
       toDOM(node) {
-        return ["td", setCellAttrs(node, extraAttrs), 0];
+        return [
+          "td",
+          setCellAttrs(node, extraAttrs),
+          0
+        ];
       }
     },
     table_header: {
@@ -11246,11 +11360,16 @@ function tableNodes(options) {
       attrs: cellAttrs,
       tableRole: "header_cell",
       isolating: true,
-      parseDOM: [
-        { tag: "th", getAttrs: (dom) => getCellAttrs(dom, extraAttrs) }
-      ],
+      parseDOM: [{
+        tag: "th",
+        getAttrs: (dom) => getCellAttrs(dom, extraAttrs)
+      }],
       toDOM(node) {
-        return ["th", setCellAttrs(node, extraAttrs), 0];
+        return [
+          "th",
+          setCellAttrs(node, extraAttrs),
+          0
+        ];
       }
     }
   };
@@ -11261,49 +11380,37 @@ function tableNodeTypes(schema3) {
     result = schema3.cached.tableNodeTypes = {};
     for (const name in schema3.nodes) {
       const type = schema3.nodes[name], role = type.spec.tableRole;
-      if (role)
-        result[role] = type;
+      if (role) result[role] = type;
     }
   }
   return result;
 }
 var tableEditingKey = new PluginKey("selectingCells");
 function cellAround($pos) {
-  for (let d = $pos.depth - 1; d > 0; d--)
-    if ($pos.node(d).type.spec.tableRole == "row")
-      return $pos.node(0).resolve($pos.before(d + 1));
+  for (let d = $pos.depth - 1; d > 0; d--) if ($pos.node(d).type.spec.tableRole == "row") return $pos.node(0).resolve($pos.before(d + 1));
   return null;
 }
 function isInTable(state) {
   const $head = state.selection.$head;
-  for (let d = $head.depth; d > 0; d--)
-    if ($head.node(d).type.spec.tableRole == "row")
-      return true;
+  for (let d = $head.depth; d > 0; d--) if ($head.node(d).type.spec.tableRole == "row") return true;
   return false;
 }
 function selectionCell(state) {
   const sel = state.selection;
-  if ("$anchorCell" in sel && sel.$anchorCell) {
-    return sel.$anchorCell.pos > sel.$headCell.pos ? sel.$anchorCell : sel.$headCell;
-  } else if ("node" in sel && sel.node && sel.node.type.spec.tableRole == "cell") {
-    return sel.$anchor;
-  }
+  if ("$anchorCell" in sel && sel.$anchorCell) return sel.$anchorCell.pos > sel.$headCell.pos ? sel.$anchorCell : sel.$headCell;
+  else if ("node" in sel && sel.node && sel.node.type.spec.tableRole == "cell") return sel.$anchor;
   const $cell = cellAround(sel.$head) || cellNear(sel.$head);
-  if ($cell) {
-    return $cell;
-  }
+  if ($cell) return $cell;
   throw new RangeError(`No cell found around position ${sel.head}`);
 }
 function cellNear($pos) {
   for (let after = $pos.nodeAfter, pos = $pos.pos; after; after = after.firstChild, pos++) {
     const role = after.type.spec.tableRole;
-    if (role == "cell" || role == "header_cell")
-      return $pos.doc.resolve(pos);
+    if (role == "cell" || role == "header_cell") return $pos.doc.resolve(pos);
   }
   for (let before = $pos.nodeBefore, pos = $pos.pos; before; before = before.lastChild, pos--) {
     const role = before.type.spec.tableRole;
-    if (role == "cell" || role == "header_cell")
-      return $pos.doc.resolve(pos - before.nodeSize);
+    if (role == "cell" || role == "header_cell") return $pos.doc.resolve(pos - before.nodeSize);
   }
 }
 function pointsAtCell($pos) {
@@ -11320,41 +11427,31 @@ function nextCell($pos, axis, dir) {
   return moved == null ? null : $pos.node(0).resolve(tableStart + moved);
 }
 function removeColSpan(attrs2, pos, n = 1) {
-  const result = { ...attrs2, colspan: attrs2.colspan - n };
+  const result = {
+    ...attrs2,
+    colspan: attrs2.colspan - n
+  };
   if (result.colwidth) {
     result.colwidth = result.colwidth.slice();
     result.colwidth.splice(pos, n);
-    if (!result.colwidth.some((w) => w > 0))
-      result.colwidth = null;
+    if (!result.colwidth.some((w) => w > 0)) result.colwidth = null;
   }
   return result;
 }
-var CellSelection = class _CellSelection extends Selection {
-  // A table selection is identified by its anchor and head cells. The
-  // positions given to this constructor should point _before_ two
-  // cells in the same table. They may be the same, to select a single
-  // cell.
+var CellSelection = class CellSelection2 extends Selection {
   constructor($anchorCell, $headCell = $anchorCell) {
     const table2 = $anchorCell.node(-1);
     const map2 = TableMap.get(table2);
     const tableStart = $anchorCell.start(-1);
-    const rect = map2.rectBetween(
-      $anchorCell.pos - tableStart,
-      $headCell.pos - tableStart
-    );
+    const rect = map2.rectBetween($anchorCell.pos - tableStart, $headCell.pos - tableStart);
     const doc = $anchorCell.node(0);
     const cells = map2.cellsInRect(rect).filter((p) => p != $headCell.pos - tableStart);
     cells.unshift($headCell.pos - tableStart);
     const ranges = cells.map((pos) => {
       const cell = table2.nodeAt(pos);
-      if (!cell) {
-        throw RangeError(`No cell with offset ${pos} found`);
-      }
+      if (!cell) throw new RangeError(`No cell with offset ${pos} found`);
       const from = tableStart + pos + 1;
-      return new SelectionRange(
-        doc.resolve(from),
-        doc.resolve(from + cell.content.size)
-      );
+      return new SelectionRange(doc.resolve(from), doc.resolve(from + cell.content.size));
     });
     super(ranges[0].$from, ranges[0].$to, ranges);
     this.$anchorCell = $anchorCell;
@@ -11365,74 +11462,46 @@ var CellSelection = class _CellSelection extends Selection {
     const $headCell = doc.resolve(mapping.map(this.$headCell.pos));
     if (pointsAtCell($anchorCell) && pointsAtCell($headCell) && inSameTable($anchorCell, $headCell)) {
       const tableChanged = this.$anchorCell.node(-1) != $anchorCell.node(-1);
-      if (tableChanged && this.isRowSelection())
-        return _CellSelection.rowSelection($anchorCell, $headCell);
-      else if (tableChanged && this.isColSelection())
-        return _CellSelection.colSelection($anchorCell, $headCell);
-      else
-        return new _CellSelection($anchorCell, $headCell);
+      if (tableChanged && this.isRowSelection()) return CellSelection2.rowSelection($anchorCell, $headCell);
+      else if (tableChanged && this.isColSelection()) return CellSelection2.colSelection($anchorCell, $headCell);
+      else return new CellSelection2($anchorCell, $headCell);
     }
     return TextSelection.between($anchorCell, $headCell);
   }
-  // Returns a rectangular slice of table rows containing the selected
-  // cells.
   content() {
     const table2 = this.$anchorCell.node(-1);
     const map2 = TableMap.get(table2);
     const tableStart = this.$anchorCell.start(-1);
-    const rect = map2.rectBetween(
-      this.$anchorCell.pos - tableStart,
-      this.$headCell.pos - tableStart
-    );
+    const rect = map2.rectBetween(this.$anchorCell.pos - tableStart, this.$headCell.pos - tableStart);
     const seen = {};
     const rows = [];
     for (let row = rect.top; row < rect.bottom; row++) {
       const rowContent = [];
       for (let index = row * map2.width + rect.left, col = rect.left; col < rect.right; col++, index++) {
         const pos = map2.map[index];
-        if (seen[pos])
-          continue;
+        if (seen[pos]) continue;
         seen[pos] = true;
         const cellRect = map2.findCell(pos);
         let cell = table2.nodeAt(pos);
-        if (!cell) {
-          throw RangeError(`No cell with offset ${pos} found`);
-        }
+        if (!cell) throw new RangeError(`No cell with offset ${pos} found`);
         const extraLeft = rect.left - cellRect.left;
         const extraRight = cellRect.right - rect.right;
         if (extraLeft > 0 || extraRight > 0) {
           let attrs2 = cell.attrs;
-          if (extraLeft > 0) {
-            attrs2 = removeColSpan(attrs2, 0, extraLeft);
-          }
-          if (extraRight > 0) {
-            attrs2 = removeColSpan(
-              attrs2,
-              attrs2.colspan - extraRight,
-              extraRight
-            );
-          }
+          if (extraLeft > 0) attrs2 = removeColSpan(attrs2, 0, extraLeft);
+          if (extraRight > 0) attrs2 = removeColSpan(attrs2, attrs2.colspan - extraRight, extraRight);
           if (cellRect.left < rect.left) {
             cell = cell.type.createAndFill(attrs2);
-            if (!cell) {
-              throw RangeError(
-                `Could not create cell with attrs ${JSON.stringify(attrs2)}`
-              );
-            }
-          } else {
-            cell = cell.type.create(attrs2, cell.content);
-          }
+            if (!cell) throw new RangeError(`Could not create cell with attrs ${JSON.stringify(attrs2)}`);
+          } else cell = cell.type.create(attrs2, cell.content);
         }
         if (cellRect.top < rect.top || cellRect.bottom > rect.bottom) {
           const attrs2 = {
             ...cell.attrs,
             rowspan: Math.min(cellRect.bottom, rect.bottom) - Math.max(cellRect.top, rect.top)
           };
-          if (cellRect.top < rect.top) {
-            cell = cell.type.createAndFill(attrs2);
-          } else {
-            cell = cell.type.create(attrs2, cell.content);
-          }
+          if (cellRect.top < rect.top) cell = cell.type.createAndFill(attrs2);
+          else cell = cell.type.create(attrs2, cell.content);
         }
         rowContent.push(cell);
       }
@@ -11443,20 +11512,12 @@ var CellSelection = class _CellSelection extends Selection {
   }
   replace(tr, content = Slice.empty) {
     const mapFrom = tr.steps.length, ranges = this.ranges;
-    for (let i = 0; i < ranges.length; i++) {
-      const { $from, $to } = ranges[i], mapping = tr.mapping.slice(mapFrom);
-      tr.replace(
-        mapping.map($from.pos),
-        mapping.map($to.pos),
-        i ? Slice.empty : content
-      );
+    for (let i2 = 0; i2 < ranges.length; i2++) {
+      const { $from, $to } = ranges[i2], mapping = tr.mapping.slice(mapFrom);
+      tr.replace(mapping.map($from.pos), mapping.map($to.pos), i2 ? Slice.empty : content);
     }
-    const sel = Selection.findFrom(
-      tr.doc.resolve(tr.mapping.slice(mapFrom).map(this.to)),
-      -1
-    );
-    if (sel)
-      tr.setSelection(sel);
+    const sel = Selection.findFrom(tr.doc.resolve(tr.mapping.slice(mapFrom).map(this.to)), -1);
+    if (sel) tr.setSelection(sel);
   }
   replaceWith(tr, node) {
     this.replace(tr, new Slice(Fragment.from(node), 0, 0));
@@ -11465,29 +11526,17 @@ var CellSelection = class _CellSelection extends Selection {
     const table2 = this.$anchorCell.node(-1);
     const map2 = TableMap.get(table2);
     const tableStart = this.$anchorCell.start(-1);
-    const cells = map2.cellsInRect(
-      map2.rectBetween(
-        this.$anchorCell.pos - tableStart,
-        this.$headCell.pos - tableStart
-      )
-    );
-    for (let i = 0; i < cells.length; i++) {
-      f(table2.nodeAt(cells[i]), tableStart + cells[i]);
-    }
+    const cells = map2.cellsInRect(map2.rectBetween(this.$anchorCell.pos - tableStart, this.$headCell.pos - tableStart));
+    for (let i2 = 0; i2 < cells.length; i2++) f(table2.nodeAt(cells[i2]), tableStart + cells[i2]);
   }
-  // True if this selection goes all the way from the top to the
-  // bottom of the table.
   isColSelection() {
     const anchorTop = this.$anchorCell.index(-1);
     const headTop = this.$headCell.index(-1);
-    if (Math.min(anchorTop, headTop) > 0)
-      return false;
+    if (Math.min(anchorTop, headTop) > 0) return false;
     const anchorBottom = anchorTop + this.$anchorCell.nodeAfter.attrs.rowspan;
     const headBottom = headTop + this.$headCell.nodeAfter.attrs.rowspan;
     return Math.max(anchorBottom, headBottom) == this.$headCell.node(-1).childCount;
   }
-  // Returns the smallest column selection that covers the given anchor
-  // and head cell.
   static colSelection($anchorCell, $headCell = $anchorCell) {
     const table2 = $anchorCell.node(-1);
     const map2 = TableMap.get(table2);
@@ -11496,41 +11545,28 @@ var CellSelection = class _CellSelection extends Selection {
     const headRect = map2.findCell($headCell.pos - tableStart);
     const doc = $anchorCell.node(0);
     if (anchorRect.top <= headRect.top) {
-      if (anchorRect.top > 0)
-        $anchorCell = doc.resolve(tableStart + map2.map[anchorRect.left]);
-      if (headRect.bottom < map2.height)
-        $headCell = doc.resolve(
-          tableStart + map2.map[map2.width * (map2.height - 1) + headRect.right - 1]
-        );
+      if (anchorRect.top > 0) $anchorCell = doc.resolve(tableStart + map2.map[anchorRect.left]);
+      if (headRect.bottom < map2.height) $headCell = doc.resolve(tableStart + map2.map[map2.width * (map2.height - 1) + headRect.right - 1]);
     } else {
-      if (headRect.top > 0)
-        $headCell = doc.resolve(tableStart + map2.map[headRect.left]);
-      if (anchorRect.bottom < map2.height)
-        $anchorCell = doc.resolve(
-          tableStart + map2.map[map2.width * (map2.height - 1) + anchorRect.right - 1]
-        );
+      if (headRect.top > 0) $headCell = doc.resolve(tableStart + map2.map[headRect.left]);
+      if (anchorRect.bottom < map2.height) $anchorCell = doc.resolve(tableStart + map2.map[map2.width * (map2.height - 1) + anchorRect.right - 1]);
     }
-    return new _CellSelection($anchorCell, $headCell);
+    return new CellSelection2($anchorCell, $headCell);
   }
-  // True if this selection goes all the way from the left to the
-  // right of the table.
   isRowSelection() {
     const table2 = this.$anchorCell.node(-1);
     const map2 = TableMap.get(table2);
     const tableStart = this.$anchorCell.start(-1);
     const anchorLeft = map2.colCount(this.$anchorCell.pos - tableStart);
     const headLeft = map2.colCount(this.$headCell.pos - tableStart);
-    if (Math.min(anchorLeft, headLeft) > 0)
-      return false;
+    if (Math.min(anchorLeft, headLeft) > 0) return false;
     const anchorRight = anchorLeft + this.$anchorCell.nodeAfter.attrs.colspan;
     const headRight = headLeft + this.$headCell.nodeAfter.attrs.colspan;
     return Math.max(anchorRight, headRight) == map2.width;
   }
   eq(other) {
-    return other instanceof _CellSelection && other.$anchorCell.pos == this.$anchorCell.pos && other.$headCell.pos == this.$headCell.pos;
+    return other instanceof CellSelection2 && other.$anchorCell.pos == this.$anchorCell.pos && other.$headCell.pos == this.$headCell.pos;
   }
-  // Returns the smallest row selection that covers the given anchor
-  // and head cell.
   static rowSelection($anchorCell, $headCell = $anchorCell) {
     const table2 = $anchorCell.node(-1);
     const map2 = TableMap.get(table2);
@@ -11539,23 +11575,13 @@ var CellSelection = class _CellSelection extends Selection {
     const headRect = map2.findCell($headCell.pos - tableStart);
     const doc = $anchorCell.node(0);
     if (anchorRect.left <= headRect.left) {
-      if (anchorRect.left > 0)
-        $anchorCell = doc.resolve(
-          tableStart + map2.map[anchorRect.top * map2.width]
-        );
-      if (headRect.right < map2.width)
-        $headCell = doc.resolve(
-          tableStart + map2.map[map2.width * (headRect.top + 1) - 1]
-        );
+      if (anchorRect.left > 0) $anchorCell = doc.resolve(tableStart + map2.map[anchorRect.top * map2.width]);
+      if (headRect.right < map2.width) $headCell = doc.resolve(tableStart + map2.map[map2.width * (headRect.top + 1) - 1]);
     } else {
-      if (headRect.left > 0)
-        $headCell = doc.resolve(tableStart + map2.map[headRect.top * map2.width]);
-      if (anchorRect.right < map2.width)
-        $anchorCell = doc.resolve(
-          tableStart + map2.map[map2.width * (anchorRect.top + 1) - 1]
-        );
+      if (headRect.left > 0) $headCell = doc.resolve(tableStart + map2.map[headRect.top * map2.width]);
+      if (anchorRect.right < map2.width) $anchorCell = doc.resolve(tableStart + map2.map[map2.width * (anchorRect.top + 1) - 1]);
     }
-    return new _CellSelection($anchorCell, $headCell);
+    return new CellSelection2($anchorCell, $headCell);
   }
   toJSON() {
     return {
@@ -11565,10 +11591,10 @@ var CellSelection = class _CellSelection extends Selection {
     };
   }
   static fromJSON(doc, json) {
-    return new _CellSelection(doc.resolve(json.anchor), doc.resolve(json.head));
+    return new CellSelection2(doc.resolve(json.anchor), doc.resolve(json.head));
   }
   static create(doc, anchorCell, headCell = anchorCell) {
-    return new _CellSelection(doc.resolve(anchorCell), doc.resolve(headCell));
+    return new CellSelection2(doc.resolve(anchorCell), doc.resolve(headCell));
   }
   getBookmark() {
     return new CellBookmark(this.$anchorCell.pos, this.$headCell.pos);
@@ -11576,20 +11602,18 @@ var CellSelection = class _CellSelection extends Selection {
 };
 CellSelection.prototype.visible = false;
 Selection.jsonID("cell", CellSelection);
-var CellBookmark = class _CellBookmark {
+var CellBookmark = class CellBookmark2 {
   constructor(anchor, head) {
     this.anchor = anchor;
     this.head = head;
   }
   map(mapping) {
-    return new _CellBookmark(mapping.map(this.anchor), mapping.map(this.head));
+    return new CellBookmark2(mapping.map(this.anchor), mapping.map(this.head));
   }
   resolve(doc) {
     const $anchorCell = doc.resolve(this.anchor), $headCell = doc.resolve(this.head);
-    if ($anchorCell.parent.type.spec.tableRole == "row" && $headCell.parent.type.spec.tableRole == "row" && $anchorCell.index() < $anchorCell.parent.childCount && $headCell.index() < $headCell.parent.childCount && inSameTable($anchorCell, $headCell))
-      return new CellSelection($anchorCell, $headCell);
-    else
-      return Selection.near($headCell, 1);
+    if ($anchorCell.parent.type.spec.tableRole == "row" && $headCell.parent.type.spec.tableRole == "row" && $anchorCell.index() < $anchorCell.parent.childCount && $headCell.index() < $headCell.parent.childCount && inSameTable($anchorCell, $headCell)) return new CellSelection($anchorCell, $headCell);
+    else return Selection.near($headCell, 1);
   }
 };
 var fixTablesKey = new PluginKey("fix-tables");
@@ -11599,47 +11623,33 @@ function selectedRect(state) {
   const table2 = $pos.node(-1);
   const tableStart = $pos.start(-1);
   const map2 = TableMap.get(table2);
-  const rect = sel instanceof CellSelection ? map2.rectBetween(
-    sel.$anchorCell.pos - tableStart,
-    sel.$headCell.pos - tableStart
-  ) : map2.findCell($pos.pos - tableStart);
-  return { ...rect, tableStart, map: map2, table: table2 };
+  return {
+    ...sel instanceof CellSelection ? map2.rectBetween(sel.$anchorCell.pos - tableStart, sel.$headCell.pos - tableStart) : map2.findCell($pos.pos - tableStart),
+    tableStart,
+    map: map2,
+    table: table2
+  };
 }
 function deprecated_toggleHeader(type) {
   return function(state, dispatch) {
-    if (!isInTable(state))
-      return false;
+    if (!isInTable(state)) return false;
     if (dispatch) {
       const types = tableNodeTypes(state.schema);
       const rect = selectedRect(state), tr = state.tr;
-      const cells = rect.map.cellsInRect(
-        type == "column" ? {
-          left: rect.left,
-          top: 0,
-          right: rect.right,
-          bottom: rect.map.height
-        } : type == "row" ? {
-          left: 0,
-          top: rect.top,
-          right: rect.map.width,
-          bottom: rect.bottom
-        } : rect
-      );
+      const cells = rect.map.cellsInRect(type == "column" ? {
+        left: rect.left,
+        top: 0,
+        right: rect.right,
+        bottom: rect.map.height
+      } : type == "row" ? {
+        left: 0,
+        top: rect.top,
+        right: rect.map.width,
+        bottom: rect.bottom
+      } : rect);
       const nodes2 = cells.map((pos) => rect.table.nodeAt(pos));
-      for (let i = 0; i < cells.length; i++)
-        if (nodes2[i].type == types.header_cell)
-          tr.setNodeMarkup(
-            rect.tableStart + cells[i],
-            types.cell,
-            nodes2[i].attrs
-          );
-      if (tr.steps.length == 0)
-        for (let i = 0; i < cells.length; i++)
-          tr.setNodeMarkup(
-            rect.tableStart + cells[i],
-            types.header_cell,
-            nodes2[i].attrs
-          );
+      for (let i2 = 0; i2 < cells.length; i2++) if (nodes2[i2].type == types.header_cell) tr.setNodeMarkup(rect.tableStart + cells[i2], types.cell, nodes2[i2].attrs);
+      if (tr.steps.length === 0) for (let i2 = 0; i2 < cells.length; i2++) tr.setNodeMarkup(rect.tableStart + cells[i2], types.header_cell, nodes2[i2].attrs);
       dispatch(tr);
     }
     return true;
@@ -11652,32 +11662,23 @@ function isHeaderEnabledByType(type, rect, types) {
     right: type == "row" ? rect.map.width : 1,
     bottom: type == "column" ? rect.map.height : 1
   });
-  for (let i = 0; i < cellPositions.length; i++) {
-    const cell = rect.table.nodeAt(cellPositions[i]);
-    if (cell && cell.type !== types.header_cell) {
-      return false;
-    }
+  for (let i2 = 0; i2 < cellPositions.length; i2++) {
+    const cell = rect.table.nodeAt(cellPositions[i2]);
+    if (cell && cell.type !== types.header_cell) return false;
   }
   return true;
 }
 function toggleHeader(type, options) {
   options = options || { useDeprecatedLogic: false };
-  if (options.useDeprecatedLogic)
-    return deprecated_toggleHeader(type);
+  if (options.useDeprecatedLogic) return deprecated_toggleHeader(type);
   return function(state, dispatch) {
-    if (!isInTable(state))
-      return false;
+    if (!isInTable(state)) return false;
     if (dispatch) {
       const types = tableNodeTypes(state.schema);
       const rect = selectedRect(state), tr = state.tr;
       const isHeaderRowEnabled = isHeaderEnabledByType("row", rect, types);
-      const isHeaderColumnEnabled = isHeaderEnabledByType(
-        "column",
-        rect,
-        types
-      );
-      const isHeaderEnabled = type === "column" ? isHeaderRowEnabled : type === "row" ? isHeaderColumnEnabled : false;
-      const selectionStartsAt = isHeaderEnabled ? 1 : 0;
+      const isHeaderColumnEnabled = isHeaderEnabledByType("column", rect, types);
+      const selectionStartsAt = (type === "column" ? isHeaderRowEnabled : type === "row" ? isHeaderColumnEnabled : false) ? 1 : 0;
       const cellsRect = type == "column" ? {
         left: 0,
         top: selectionStartsAt,
@@ -11693,41 +11694,26 @@ function toggleHeader(type, options) {
       rect.map.cellsInRect(cellsRect).forEach((relativeCellPos) => {
         const cellPos = relativeCellPos + rect.tableStart;
         const cell = tr.doc.nodeAt(cellPos);
-        if (cell) {
-          tr.setNodeMarkup(cellPos, newType, cell.attrs);
-        }
+        if (cell) tr.setNodeMarkup(cellPos, newType, cell.attrs);
       });
       dispatch(tr);
     }
     return true;
   };
 }
-var toggleHeaderRow = toggleHeader("row", {
-  useDeprecatedLogic: true
-});
-var toggleHeaderColumn = toggleHeader("column", {
-  useDeprecatedLogic: true
-});
-var toggleHeaderCell = toggleHeader("cell", {
-  useDeprecatedLogic: true
-});
+var toggleHeaderRow = toggleHeader("row", { useDeprecatedLogic: true });
+var toggleHeaderColumn = toggleHeader("column", { useDeprecatedLogic: true });
+var toggleHeaderCell = toggleHeader("cell", { useDeprecatedLogic: true });
 function deleteCellSelection(state, dispatch) {
   const sel = state.selection;
-  if (!(sel instanceof CellSelection))
-    return false;
+  if (!(sel instanceof CellSelection)) return false;
   if (dispatch) {
     const tr = state.tr;
     const baseContent = tableNodeTypes(state.schema).cell.createAndFill().content;
     sel.forEachCell((cell, pos) => {
-      if (!cell.content.eq(baseContent))
-        tr.replace(
-          tr.mapping.map(pos + 1),
-          tr.mapping.map(pos + cell.nodeSize - 1),
-          new Slice(baseContent, 0, 0)
-        );
+      if (!cell.content.eq(baseContent)) tr.replace(tr.mapping.map(pos + 1), tr.mapping.map(pos + cell.nodeSize - 1), new Slice(baseContent, 0, 0));
     });
-    if (tr.docChanged)
-      dispatch(tr);
+    if (tr.docChanged) dispatch(tr);
   }
   return true;
 }
@@ -11746,81 +11732,52 @@ var handleKeyDown = keydownHandler({
   "Mod-Delete": deleteCellSelection
 });
 function maybeSetSelection(state, dispatch, selection) {
-  if (selection.eq(state.selection))
-    return false;
-  if (dispatch)
-    dispatch(state.tr.setSelection(selection).scrollIntoView());
+  if (selection.eq(state.selection)) return false;
+  if (dispatch) dispatch(state.tr.setSelection(selection).scrollIntoView());
   return true;
 }
 function arrow(axis, dir) {
   return (state, dispatch, view) => {
-    if (!view)
-      return false;
+    if (!view) return false;
     const sel = state.selection;
-    if (sel instanceof CellSelection) {
-      return maybeSetSelection(
-        state,
-        dispatch,
-        Selection.near(sel.$headCell, dir)
-      );
-    }
-    if (axis != "horiz" && !sel.empty)
-      return false;
+    if (sel instanceof CellSelection) return maybeSetSelection(state, dispatch, Selection.near(sel.$headCell, dir));
+    if (axis != "horiz" && !sel.empty) return false;
     const end = atEndOfCell(view, axis, dir);
-    if (end == null)
-      return false;
-    if (axis == "horiz") {
-      return maybeSetSelection(
-        state,
-        dispatch,
-        Selection.near(state.doc.resolve(sel.head + dir), dir)
-      );
-    } else {
+    if (end == null) return false;
+    if (axis == "horiz") return maybeSetSelection(state, dispatch, Selection.near(state.doc.resolve(sel.head + dir), dir));
+    else {
       const $cell = state.doc.resolve(end);
       const $next = nextCell($cell, axis, dir);
       let newSel;
-      if ($next)
-        newSel = Selection.near($next, 1);
-      else if (dir < 0)
-        newSel = Selection.near(state.doc.resolve($cell.before(-1)), -1);
-      else
-        newSel = Selection.near(state.doc.resolve($cell.after(-1)), 1);
+      if ($next) newSel = Selection.near($next, 1);
+      else if (dir < 0) newSel = Selection.near(state.doc.resolve($cell.before(-1)), -1);
+      else newSel = Selection.near(state.doc.resolve($cell.after(-1)), 1);
       return maybeSetSelection(state, dispatch, newSel);
     }
   };
 }
 function shiftArrow(axis, dir) {
   return (state, dispatch, view) => {
-    if (!view)
-      return false;
+    if (!view) return false;
     const sel = state.selection;
     let cellSel;
-    if (sel instanceof CellSelection) {
-      cellSel = sel;
-    } else {
+    if (sel instanceof CellSelection) cellSel = sel;
+    else {
       const end = atEndOfCell(view, axis, dir);
-      if (end == null)
-        return false;
+      if (end == null) return false;
       cellSel = new CellSelection(state.doc.resolve(end));
     }
     const $head = nextCell(cellSel.$headCell, axis, dir);
-    if (!$head)
-      return false;
-    return maybeSetSelection(
-      state,
-      dispatch,
-      new CellSelection(cellSel.$anchorCell, $head)
-    );
+    if (!$head) return false;
+    return maybeSetSelection(state, dispatch, new CellSelection(cellSel.$anchorCell, $head));
   };
 }
 function atEndOfCell(view, axis, dir) {
-  if (!(view.state.selection instanceof TextSelection))
-    return null;
+  if (!(view.state.selection instanceof TextSelection)) return null;
   const { $head } = view.state.selection;
   for (let d = $head.depth - 1; d >= 0; d--) {
-    const parent = $head.node(d), index = dir < 0 ? $head.index(d) : $head.indexAfter(d);
-    if (index != (dir < 0 ? 0 : parent.childCount))
-      return null;
+    const parent = $head.node(d);
+    if ((dir < 0 ? $head.index(d) : $head.indexAfter(d)) != (dir < 0 ? 0 : parent.childCount)) return null;
     if (parent.type.spec.tableRole == "cell" || parent.type.spec.tableRole == "header_cell") {
       const cellPos = $head.before(d);
       const dirStr = axis == "vert" ? dir > 0 ? "down" : "up" : dir > 0 ? "right" : "left";
@@ -11829,42 +11786,675 @@ function atEndOfCell(view, axis, dir) {
   }
   return null;
 }
-var columnResizingPluginKey = new PluginKey(
-  "tableColumnResizing"
-);
+var columnResizingPluginKey = new PluginKey("tableColumnResizing");
+
+// src/urlUtils.ts
+var UNSAFE_SCHEMES = /* @__PURE__ */ new Set([
+  "javascript:",
+  "data:",
+  "vbscript:",
+  "blob:"
+]);
+var TRACKING_PARAM_PREFIXES = [
+  "utm_",
+  "mc_",
+  "pk_",
+  "ref_"
+];
+var TRACKING_PARAMS = /* @__PURE__ */ new Set([
+  "aref",
+  "crid",
+  "dib",
+  "dib_tag",
+  "fbclid",
+  "gclid",
+  "gclsrc",
+  "keywords",
+  "mc_cid",
+  "mc_eid",
+  "msclkid",
+  "psc",
+  "qid",
+  "ref",
+  "sr",
+  "sprefix",
+  "sp_cr",
+  "sp_csd",
+  "spc",
+  "tag",
+  "yclid"
+]);
+var REDIRECT_PARAM_KEYS = ["url", "u", "q", "dest", "destination", "target", "redirect", "redir"];
+var LONG_QUERY_THRESHOLD = 180;
+var DISPLAY_URL_MAX = 96;
+var TRACKING_PATH_SEGMENT = /^ref=/i;
+var stripTrackingPathSegments = (url) => {
+  const parts = url.pathname.split("/").filter(Boolean);
+  const filtered = parts.filter((part) => !TRACKING_PATH_SEGMENT.test(part));
+  if (filtered.length === parts.length) {
+    return false;
+  }
+  url.pathname = `/${filtered.join("/")}`;
+  return true;
+};
+var isUnsafeScheme = (value) => {
+  const lower = value.trim().toLowerCase();
+  return [...UNSAFE_SCHEMES].some((scheme) => lower.startsWith(scheme));
+};
+var isNavigableHttpUrl = (value) => {
+  if (!value) {
+    return false;
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+var resolveUrl = (value, baseUrl) => {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (isUnsafeScheme(trimmed)) {
+    return null;
+  }
+  try {
+    return new URL(trimmed, baseUrl).toString();
+  } catch {
+    return null;
+  }
+};
+var stripTrackingParams = (url) => {
+  let changed = false;
+  const keys2 = [...url.searchParams.keys()];
+  for (const key of keys2) {
+    const lower = key.toLowerCase();
+    const isTracking = TRACKING_PARAMS.has(lower) || TRACKING_PARAM_PREFIXES.some((prefix) => lower.startsWith(prefix));
+    if (!isTracking) {
+      continue;
+    }
+    url.searchParams.delete(key);
+    changed = true;
+  }
+  return changed;
+};
+var unwrapRedirectTarget = (url, baseUrl) => {
+  for (const key of REDIRECT_PARAM_KEYS) {
+    const candidate = url.searchParams.get(key);
+    if (!candidate) {
+      continue;
+    }
+    const decoded = (() => {
+      try {
+        return decodeURIComponent(candidate);
+      } catch {
+        return candidate;
+      }
+    })();
+    const resolved = resolveUrl(decoded, baseUrl);
+    if (resolved && isNavigableHttpUrl(resolved)) {
+      return resolved;
+    }
+  }
+  return null;
+};
+var sanitizeHref = (rawHref, baseUrl) => {
+  const trimmed = rawHref.trim();
+  if (!trimmed || trimmed === "#" || /^#+$/.test(trimmed)) {
+    return { href: null, changed: true, reason: "empty-hash" };
+  }
+  if (isUnsafeScheme(trimmed)) {
+    return { href: null, changed: true, reason: "unsafe" };
+  }
+  const resolved = resolveUrl(trimmed, baseUrl);
+  if (!resolved) {
+    return { href: null, changed: true, reason: "unsafe" };
+  }
+  let changed = resolved !== trimmed;
+  let reason = changed ? "resolved" : void 0;
+  try {
+    const parsed = new URL(resolved);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      if (parsed.protocol === "mailto:" || parsed.protocol === "tel:") {
+        return { href: resolved, changed, reason };
+      }
+      return { href: null, changed: true, reason: "unsafe" };
+    }
+    const unwrapped = unwrapRedirectTarget(parsed, baseUrl);
+    if (unwrapped) {
+      const cleaned = sanitizeHref(unwrapped, baseUrl);
+      return {
+        href: cleaned.href,
+        changed: true,
+        reason: "unwrapped"
+      };
+    }
+    if (stripTrackingParams(parsed)) {
+      changed = true;
+      reason = "tracking-stripped";
+    }
+    if (stripTrackingPathSegments(parsed)) {
+      changed = true;
+      reason = reason || "tracking-stripped";
+    }
+    if (parsed.search.length > LONG_QUERY_THRESHOLD) {
+      parsed.search = "";
+      parsed.hash = "";
+      changed = true;
+      reason = "query-truncated";
+    }
+    return {
+      href: parsed.toString(),
+      changed,
+      reason
+    };
+  } catch {
+    return { href: null, changed: true, reason: "unsafe" };
+  }
+};
+var truncateUrlForDisplay = (url, maxLength = DISPLAY_URL_MAX) => {
+  if (url.length <= maxLength) {
+    return url;
+  }
+  try {
+    const parsed = new URL(url);
+    const base3 = `${parsed.origin}${parsed.pathname}`;
+    if (base3.length <= maxLength) {
+      return `${base3}\u2026`;
+    }
+    return `${base3.slice(0, Math.max(0, maxLength - 1))}\u2026`;
+  } catch {
+    return `${url.slice(0, Math.max(0, maxLength - 1))}\u2026`;
+  }
+};
+var estimateImageMarkdownCost = (src, alt = "") => {
+  return alt.length + src.length + 5;
+};
+
+// src/selectionSanitizer.ts
+var MIN_IMAGE_BUDGET = 2e3;
+var MAX_IMAGE_BUDGET = 8e3;
+var SINGLE_IMAGE_HARD_CEILING = 64 * 1024;
+var MAX_KEPT_IMAGES = 6;
+var TINY_AREA = 32 * 32;
+var MEANINGFUL_DESCRIPTION_MIN = 3;
+var createEmptyReport = () => ({
+  imagesSummarized: false,
+  linksCleaned: false,
+  hiddenRemoved: false,
+  keptImageCount: 0,
+  summarizedImageCount: 0,
+  removedImageCount: 0,
+  sourceNoteNeeded: false
+});
+var normalizeWhitespace = (value) => value.replace(/\s+/g, " ").trim();
+var computeImageBudget = (textLength) => {
+  return Math.min(MAX_IMAGE_BUDGET, Math.max(MIN_IMAGE_BUDGET, Math.floor(textLength * 0.2)));
+};
+var computeMaxKeepCount = (meaningfulCount) => {
+  if (meaningfulCount <= 0) {
+    return 0;
+  }
+  return Math.min(MAX_KEPT_IMAGES, Math.max(1, Math.ceil(Math.sqrt(meaningfulCount))));
+};
+var scoreImage = (image2) => {
+  const descriptionScore = image2.description.length >= MEANINGFUL_DESCRIPTION_MIN ? 40 : 0;
+  const areaScore = Math.min(30, Math.log10(Math.max(image2.area, 1) + 1) * 10);
+  const linkedScore = image2.isLinked ? 15 : 0;
+  const orderScore = Math.max(0, 10 - image2.index);
+  return descriptionScore + areaScore + linkedScore + orderScore;
+};
+var decideImagePolicy = (images, textLength) => {
+  const budget = computeImageBudget(textLength);
+  const keepFull = images.map(() => false);
+  if (images.length === 0) {
+    return {
+      keepFull,
+      budget,
+      keptCount: 0,
+      summarizedCount: 0,
+      removedCount: 0
+    };
+  }
+  const meaningful = images.filter((image2) => !image2.isDecorative);
+  if (meaningful.length === 1) {
+    const only = meaningful[0];
+    if (only.cost <= SINGLE_IMAGE_HARD_CEILING) {
+      keepFull[only.index] = true;
+      return {
+        keepFull,
+        budget,
+        keptCount: 1,
+        summarizedCount: 0,
+        removedCount: images.length - 1
+      };
+    }
+  }
+  const totalCost = meaningful.reduce((sum, image2) => sum + image2.cost, 0);
+  if (totalCost <= budget) {
+    for (const image2 of meaningful) {
+      keepFull[image2.index] = true;
+    }
+    return {
+      keepFull,
+      budget,
+      keptCount: meaningful.length,
+      summarizedCount: 0,
+      removedCount: images.length - meaningful.length
+    };
+  }
+  const ranked = [...meaningful].sort((left, right) => {
+    const scoreDelta = scoreImage(right) - scoreImage(left);
+    if (scoreDelta !== 0) {
+      return scoreDelta;
+    }
+    return left.index - right.index;
+  });
+  const maxKeep = computeMaxKeepCount(meaningful.length);
+  let usedBudget = 0;
+  let keptCount = 0;
+  for (const image2 of ranked) {
+    if (keptCount >= maxKeep) {
+      break;
+    }
+    if (usedBudget + image2.cost > budget && keptCount > 0) {
+      continue;
+    }
+    if (image2.cost > budget && keptCount === 0 && image2.cost > SINGLE_IMAGE_HARD_CEILING) {
+      continue;
+    }
+    if (image2.cost > budget && keptCount === 0) {
+      if (!isNavigableHttpUrl(image2.src) || image2.cost > SINGLE_IMAGE_HARD_CEILING) {
+        continue;
+      }
+    }
+    keepFull[image2.index] = true;
+    usedBudget += image2.cost;
+    keptCount += 1;
+  }
+  const summarizedCount = meaningful.filter((image2) => !keepFull[image2.index]).length;
+  const removedCount = images.filter((image2) => image2.isDecorative).length;
+  return {
+    keepFull,
+    budget,
+    keptCount,
+    summarizedCount,
+    removedCount
+  };
+};
+var buildImagePlaceholder = (imageNumber, description, src) => {
+  const label = description || `Image ${imageNumber}`;
+  if (isNavigableHttpUrl(src)) {
+    return `[Image ${imageNumber}: ${label} \u2014 source: ${truncateUrlForDisplay(src)}]`;
+  }
+  return `[Image ${imageNumber}: ${label}]`;
+};
+var buildSourceNote = (page, report) => {
+  if (!report.sourceNoteNeeded) {
+    return null;
+  }
+  const title = page.pageTitle || "Source page";
+  const lines = [`Source page: [${title}](${page.pageUrl})`];
+  if (report.imagesSummarized) {
+    lines.push(
+      "Some images were summarized to keep this copy within a typical chat reply. Full originals are on the source page and can be inspected with a browser tool."
+    );
+  } else if (report.linksCleaned) {
+    lines.push(
+      "Some links were cleaned or resolved against the source page for readability."
+    );
+  }
+  return lines.join("\n");
+};
+var getAttr = (element, name) => {
+  return normalizeWhitespace(element.getAttribute(name) || "");
+};
+var isExplicitlyHidden = (element) => {
+  if (element.nodeType !== 1) {
+    return false;
+  }
+  if (element.hasAttribute("hidden") || element.getAttribute("aria-hidden") === "true") {
+    return true;
+  }
+  const styleAttr = element.getAttribute("style") || "";
+  if (/display\s*:\s*none/i.test(styleAttr) || /visibility\s*:\s*hidden/i.test(styleAttr)) {
+    return true;
+  }
+  const style = element.style;
+  if (style && (style.display === "none" || style.visibility === "hidden")) {
+    return true;
+  }
+  return false;
+};
+var removeHiddenElements = (root) => {
+  let removed = false;
+  const candidates = [...root.querySelectorAll("*")];
+  for (const element of candidates) {
+    if (!element.isConnected) {
+      continue;
+    }
+    if (!isExplicitlyHidden(element)) {
+      continue;
+    }
+    element.remove();
+    removed = true;
+  }
+  return removed;
+};
+var getNearbyText = (image2) => {
+  const figure = image2.closest("figure");
+  if (figure) {
+    const caption = figure.querySelector("figcaption");
+    if (caption?.textContent) {
+      return normalizeWhitespace(caption.textContent);
+    }
+  }
+  const parent = image2.parentElement;
+  if (parent) {
+    const clone = parent.cloneNode(true);
+    clone.querySelectorAll("img, script, style").forEach((node) => node.remove());
+    const text2 = normalizeWhitespace(clone.textContent || "");
+    if (text2.length >= MEANINGFUL_DESCRIPTION_MIN && text2.length <= 160) {
+      return text2;
+    }
+  }
+  return "";
+};
+var resolveImageSource = (image2, baseUrl) => {
+  const candidates = [
+    image2.currentSrc,
+    image2.getAttribute("src"),
+    image2.getAttribute("data-src"),
+    image2.getAttribute("data-original")
+  ];
+  const srcset = image2.getAttribute("srcset");
+  if (srcset) {
+    const first = srcset.split(",")[0]?.trim().split(/\s+/)[0];
+    if (first) {
+      candidates.push(first);
+    }
+  }
+  for (const candidate of candidates) {
+    if (!candidate) {
+      continue;
+    }
+    const resolved = resolveUrl(candidate, baseUrl);
+    if (resolved) {
+      return resolved;
+    }
+    if (candidate.startsWith("data:image")) {
+      return candidate;
+    }
+  }
+  return image2.getAttribute("src") || "";
+};
+var collectImageDescription = (image2) => {
+  const labelledBy = getAttr(image2, "aria-labelledby");
+  if (labelledBy && image2.ownerDocument) {
+    const parts = labelledBy.split(/\s+/).map((id) => image2.ownerDocument?.getElementById(id)?.textContent || "").map(normalizeWhitespace).filter(Boolean);
+    if (parts.length > 0) {
+      return parts.join(" ");
+    }
+  }
+  return getAttr(image2, "aria-label") || getAttr(image2, "alt") || getAttr(image2, "title") || getNearbyText(image2);
+};
+var getRenderedSize = (image2, metadata) => {
+  const fromMap = metadata?.get(image2);
+  if (fromMap) {
+    return fromMap;
+  }
+  const width = image2.width || Number(image2.getAttribute("width")) || image2.naturalWidth || 0;
+  const height = image2.height || Number(image2.getAttribute("height")) || image2.naturalHeight || 0;
+  return { width, height };
+};
+var collectImageMetadata = (root, baseUrl, sizeMetadata) => {
+  return [...root.querySelectorAll("img")].map((image2, index) => {
+    const src = resolveImageSource(image2, baseUrl);
+    const description = collectImageDescription(image2);
+    const { width, height } = getRenderedSize(image2, sizeMetadata);
+    const area = Math.max(0, width) * Math.max(0, height);
+    const role = getAttr(image2, "role").toLowerCase();
+    const alt = getAttr(image2, "alt");
+    const isDecorative = role === "presentation" || role === "none" || alt === "" && description.length < MEANINGFUL_DESCRIPTION_MIN && area > 0 && area <= TINY_AREA || description.length < MEANINGFUL_DESCRIPTION_MIN && area > 0 && area <= TINY_AREA;
+    return {
+      index,
+      src,
+      description,
+      width,
+      height,
+      area,
+      isDecorative,
+      isLinked: Boolean(image2.closest("a[href]")),
+      cost: estimateImageMarkdownCost(src, description)
+    };
+  });
+};
+var unwrapElement = (element) => {
+  const parent = element.parentNode;
+  if (!parent) {
+    element.remove();
+    return;
+  }
+  while (element.firstChild) {
+    parent.insertBefore(element.firstChild, element);
+  }
+  element.remove();
+};
+var replaceImageWithText = (image2, text2) => {
+  const textNode = image2.ownerDocument?.createTextNode(text2);
+  if (!textNode) {
+    image2.remove();
+    return;
+  }
+  image2.replaceWith(textNode);
+};
+var sanitizeAnchors = (root, baseUrl) => {
+  let changed = false;
+  const anchors = [...root.querySelectorAll("a[href]")];
+  for (const anchor of anchors) {
+    const rawHref = anchor.getAttribute("href") || "";
+    const result = sanitizeHref(rawHref, baseUrl);
+    if (!result.href) {
+      unwrapElement(anchor);
+      changed = true;
+      continue;
+    }
+    if (result.changed && result.href !== rawHref) {
+      anchor.setAttribute("href", result.href);
+      changed = true;
+    }
+  }
+  return changed;
+};
+var applyImagePolicy = (root, images, decision) => {
+  const imageElements = [...root.querySelectorAll("img")];
+  let keptImageCount = 0;
+  let summarizedImageCount = 0;
+  let removedImageCount = 0;
+  let meaningfulNumber = 0;
+  imageElements.forEach((image2, index) => {
+    const meta = images[index];
+    if (!meta) {
+      image2.remove();
+      removedImageCount += 1;
+      return;
+    }
+    if (meta.isDecorative) {
+      image2.remove();
+      removedImageCount += 1;
+      return;
+    }
+    meaningfulNumber += 1;
+    if (decision.keepFull[index]) {
+      if (meta.src) {
+        image2.setAttribute("src", meta.src);
+      }
+      if (meta.description) {
+        image2.setAttribute("alt", meta.description);
+      }
+      keptImageCount += 1;
+      return;
+    }
+    replaceImageWithText(
+      image2,
+      buildImagePlaceholder(meaningfulNumber, meta.description, meta.src)
+    );
+    summarizedImageCount += 1;
+  });
+  return {
+    keptImageCount,
+    summarizedImageCount,
+    removedImageCount,
+    imagesSummarized: summarizedImageCount > 0
+  };
+};
+var measureNonImageTextLength = (root) => {
+  const clone = root.cloneNode(true);
+  clone.querySelectorAll("img").forEach((image2) => image2.remove());
+  return normalizeWhitespace(clone.textContent || "").length;
+};
+var sanitizeSelection = (root, page, sizeMetadata) => {
+  const report = createEmptyReport();
+  report.hiddenRemoved = removeHiddenElements(root);
+  report.linksCleaned = sanitizeAnchors(root, page.pageUrl);
+  const images = collectImageMetadata(root, page.pageUrl, sizeMetadata);
+  const textLength = measureNonImageTextLength(root);
+  const decision = decideImagePolicy(images, textLength);
+  const imageReport = applyImagePolicy(root, images, decision);
+  report.keptImageCount = imageReport.keptImageCount;
+  report.summarizedImageCount = imageReport.summarizedImageCount;
+  report.removedImageCount = imageReport.removedImageCount;
+  report.imagesSummarized = imageReport.imagesSummarized;
+  report.sourceNoteNeeded = report.imagesSummarized || report.linksCleaned;
+  return { root, report };
+};
 
 // src/htmlToProseMirror.ts
 var mySchema = new Schema({
-  nodes: addListNodes(schema.spec.nodes, "paragraph block*", "block").append(tableNodes({
-    tableGroup: "block",
-    cellContent: "block+",
-    cellAttributes: {
-      background: {
-        default: null,
-        getFromDOM(dom) {
-          return dom.style.backgroundColor || null;
-        },
-        setDOMAttr(value, attrs2) {
-          const backgroundColor = value;
-          if (backgroundColor)
-            attrs2.style = (attrs2.style || "") + `background-color: ${backgroundColor};`;
+  nodes: addListNodes(schema.spec.nodes, "paragraph block*", "block").append(
+    tableNodes({
+      tableGroup: "block",
+      cellContent: "block+",
+      cellAttributes: {
+        background: {
+          default: null,
+          getFromDOM(dom) {
+            return dom.style.backgroundColor || null;
+          },
+          setDOMAttr(value, attrs2) {
+            const backgroundColor = value;
+            if (backgroundColor) {
+              attrs2.style = `${attrs2.style || ""}background-color: ${backgroundColor};`;
+            }
+          }
         }
       }
-    }
-  })),
+    })
+  ),
   marks: schema.spec.marks
 });
+var escapeTableCellText = (value) => {
+  return value.replace(/\|/g, "\\|").replace(/\n+/g, " ").trim();
+};
+var serializeTableText = (node) => {
+  let output = node.text || "";
+  for (const mark of node.marks) {
+    if (mark.type.name === "code") {
+      output = `\`${output}\``;
+    } else if (mark.type.name === "strong") {
+      output = `**${output}**`;
+    } else if (mark.type.name === "em") {
+      output = `*${output}*`;
+    } else if (mark.type.name === "link") {
+      output = `[${output}](${mark.attrs.href})`;
+    }
+  }
+  return output;
+};
+var serializeTableCellContent = (cell) => {
+  const blocks = [];
+  cell.forEach((block2) => {
+    const tokens = [];
+    block2.descendants((node) => {
+      if (node.isText) {
+        tokens.push(serializeTableText(node));
+      } else if (node.type.name === "image") {
+        tokens.push(`![${node.attrs.alt || ""}](${node.attrs.src})`);
+      } else if (node.type.name === "hard_break") {
+        tokens.push("<br>");
+      }
+      return true;
+    });
+    const text2 = tokens.join("").trim();
+    if (text2) {
+      blocks.push(text2);
+    }
+  });
+  return escapeTableCellText(blocks.join(" <br> "));
+};
+var rowHasHeaderCells = (row) => {
+  let hasHeader = false;
+  row.forEach((cell) => {
+    if (cell.type.name === "table_header") {
+      hasHeader = true;
+    }
+  });
+  return hasHeader;
+};
+var tableHasIrregularSpans = (table2) => {
+  let irregular = false;
+  table2.forEach((row) => {
+    row.forEach((cell) => {
+      const colspan = Number(cell.attrs.colspan || 1);
+      const rowspan = Number(cell.attrs.rowspan || 1);
+      if (colspan > 1 || rowspan > 1) {
+        irregular = true;
+      }
+    });
+  });
+  return irregular;
+};
+var serializeTableAsList = (state, table2) => {
+  state.write("\n");
+  table2.forEach((row, _, rowIndex) => {
+    const cells = [];
+    row.forEach((cell) => {
+      const pieces = [];
+      cell.descendants((node) => {
+        if (node.isText && node.text) {
+          pieces.push(node.text);
+        }
+        return true;
+      });
+      const text2 = escapeTableCellText(pieces.join(" "));
+      if (text2) {
+        cells.push(text2);
+      }
+    });
+    if (cells.length > 0) {
+      state.write(`- Row ${rowIndex + 1}: ${cells.join(" | ")}
+`);
+    }
+  });
+  state.write("\n");
+};
 var customMarkdownSerializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
     table(state, node) {
+      if (tableHasIrregularSpans(node)) {
+        serializeTableAsList(state, node);
+        return;
+      }
       state.write("\n");
-      node.forEach((row, rowIndex) => {
+      node.forEach((row, _, rowIndex) => {
         state.render(row, node, rowIndex);
-        if (rowIndex === 0) {
+        if (rowIndex === 0 && rowHasHeaderCells(row)) {
           state.write("|");
           row.forEach(() => {
-            state.write("---|");
+            state.write(" --- |");
           });
           state.write("\n");
         }
@@ -11873,72 +12463,132 @@ var customMarkdownSerializer = new MarkdownSerializer(
     },
     table_row(state, node) {
       state.write("|");
-      node.forEach((cell, _, i) => {
-        if (i > 0) state.write("|");
+      node.forEach((cell, _, i2) => {
         state.write(" ");
-        state.render(cell, node, i);
-        state.write(" ");
+        state.render(cell, node, i2);
+        state.write(" |");
       });
-      state.write("|\n");
+      state.write("\n");
     },
     table_cell(state, node) {
-      node.forEach((paragraph2) => {
-        paragraph2.forEach((text2, _, i) => {
-          state.render(text2, paragraph2, i);
-        });
-      });
+      state.write(serializeTableCellContent(node));
     },
     table_header(state, node) {
-      state.write("**");
-      node.forEach((paragraph2) => {
-        paragraph2.forEach((text2, _, i) => {
-          state.render(text2, paragraph2, i);
-        });
-      });
-      state.write("**");
+      const text2 = serializeTableCellContent(node);
+      state.write(text2 ? `**${text2}**` : "");
     }
   },
   defaultMarkdownSerializer.marks
 );
-async function convertHTMLToMarkdown(htmlDOM) {
+var hasConvertibleContent = (root) => {
+  const text2 = (root.textContent || "").replace(/\s+/g, " ").trim();
+  if (text2.length > 0) {
+    return true;
+  }
+  return Boolean(root.querySelector("img, table, a, pre, code, ul, ol, li"));
+};
+var convertHTMLToMarkdown = async (htmlDOM, context) => {
   try {
+    if (!htmlDOM || !hasConvertibleContent(htmlDOM)) {
+      return null;
+    }
+    const page = {
+      pageUrl: context?.pageUrl || "about:blank",
+      pageTitle: context?.pageTitle || ""
+    };
+    const { root, report } = sanitizeSelection(htmlDOM, page, context?.imageSizes);
     const domParser = DOMParser.fromSchema(mySchema);
-    const prosemirrorDoc = domParser.parse(htmlDOM);
-    const markdownOutput = customMarkdownSerializer.serialize(prosemirrorDoc);
-    return markdownOutput;
+    const prosemirrorDoc = domParser.parse(root);
+    let markdownOutput = customMarkdownSerializer.serialize(prosemirrorDoc).trim();
+    const sourceNote = buildSourceNote(page, report);
+    if (sourceNote) {
+      markdownOutput = `${markdownOutput}
+
+${sourceNote}`;
+    }
+    if (!markdownOutput) {
+      return null;
+    }
+    return {
+      markdown: markdownOutput,
+      report
+    };
   } catch (error2) {
     console.error("Error converting HTML to Markdown:", error2);
     return null;
   }
-}
+};
 
-// src/content-script.js
-chrome.runtime.onMessage.addListener(
-  async (message, sender, sendResponse) => {
-    if (message.type === "getSelectionHtml") {
-      try {
-        var container = null;
-        if (typeof window.getSelection != "undefined") {
-          var sel = window.getSelection();
-          if (sel.rangeCount) {
-            container = document.createElement("div");
-            for (var i = 0, len = sel.rangeCount; i < len; ++i) {
-              container.appendChild(sel.getRangeAt(i).cloneContents());
-            }
-          }
-        } else if (typeof document.selection != "undefined") {
-          if (document.selection.type == "Text") {
-            container = document.selection.createRange();
-          }
-        }
-        const markdownContent = await convertHTMLToMarkdown(container);
-        sendResponse({ markdownContent });
-        await navigator.clipboard.writeText(markdownContent);
-      } catch (error2) {
-        console.error("Error processing selection:", error2);
-        sendResponse({ error: "Failed to process selection" });
-      }
-    }
+// src/content-script.ts
+var getImagesInRange = (range) => {
+  const root = range.commonAncestorContainer;
+  const scope = root.nodeType === Node.ELEMENT_NODE ? root : root.parentElement;
+  if (!scope) {
+    return [];
   }
-);
+  return [...scope.querySelectorAll("img")].filter(
+    (image2) => range.intersectsNode(image2)
+  );
+};
+var collectSelection = () => {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+    return { container: null, imageSizes: /* @__PURE__ */ new Map() };
+  }
+  const container = document.createElement("div");
+  const orderedSizes = [];
+  for (let index = 0; index < selection.rangeCount; index += 1) {
+    const range = selection.getRangeAt(index);
+    const liveImages = getImagesInRange(range);
+    liveImages.forEach((image2) => {
+      const rect = image2.getBoundingClientRect();
+      orderedSizes.push({
+        width: rect.width || image2.width || 0,
+        height: rect.height || image2.height || 0
+      });
+    });
+    container.appendChild(range.cloneContents());
+  }
+  const remapped = /* @__PURE__ */ new Map();
+  [...container.querySelectorAll("img")].forEach((image2, index) => {
+    const size = orderedSizes[index];
+    if (size) {
+      remapped.set(image2, size);
+    }
+  });
+  return { container, imageSizes: remapped };
+};
+var handleGetSelectionHtml = async (sendResponse) => {
+  try {
+    const { container, imageSizes } = collectSelection();
+    if (!container) {
+      sendResponse({ error: "Empty selection" });
+      return;
+    }
+    const result = await convertHTMLToMarkdown(container, {
+      pageUrl: window.location.href,
+      pageTitle: document.title || window.location.hostname,
+      imageSizes
+    });
+    if (!result?.markdown) {
+      sendResponse({ error: "Failed to process selection" });
+      return;
+    }
+    await navigator.clipboard.writeText(result.markdown);
+    sendResponse({
+      markdownContent: result.markdown,
+      report: result.report
+    });
+  } catch (error2) {
+    console.error("Error processing selection:", error2);
+    sendResponse({ error: "Failed to process selection" });
+  }
+};
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "getSelectionHtml") {
+    return false;
+  }
+  void handleGetSelectionHtml(sendResponse);
+  return true;
+});
 //# sourceMappingURL=content-script.mjs.map

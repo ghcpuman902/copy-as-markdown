@@ -1,30 +1,60 @@
-# Copy as Markdown Chrome Extension
+# Copy as Markdown
 
-Use alt+C (option+C on Mac) to copy any web page as plaintext Markdown, preserving headings, links, images, codeblocks, tables, and lists with perfect formatting! Useful for LLMs, creating .md files, sending webpage content over messaging apps, etc.
+Select web content, press <kbd>Alt</kbd>+<kbd>C</kbd>, then paste structured Markdown anywhere. The extension preserves useful document semantics—headings, links, lists, code, images, and tables—while keeping conversion local to the browser.
 
-## Why?
+## Why
 
-When you copy anything, your clipboard keeps 3 formats: plaintext, and HTML and RTF (rich text format). In a browser, it's mostly plaintext and HTML, and only when you paste, the destination app determine for you which format you get to keep. 
+Browser copy normally places plain text and rich HTML on the clipboard. Many AI chat inputs and other plaintext destinations accept only the plain-text representation, losing link destinations, table relationships, headings, and image descriptions.
 
-This is fine when working with text editors like Notion, as they take the HTML and convert it to their internal format to preserve the structure of the document, but fastruting when working with LLMs, as the input textarea of LLMs interfaces often only take plaintext, making it easy to lose context like table structure, link urls, headings. 
+Copy as Markdown is a selection-first bridge: the user chooses the relevant fragment and the extension turns its live DOM structure into portable Markdown. This is especially useful for private or authenticated pages, dynamic application state, a single section of a long page, and contexts where sharing a URL or screenshot is insufficient.
 
-Personally, to solve this problem before, I would copy from web page, paste to Notion, copy from Notion, paste to Sublime, and finally paste it into LLM interfaces.
+## Context-aware conversion
 
-## How?
+The converter intentionally optimizes for useful context, rather than blindly reproducing every byte of a page:
 
-This Chrome extension solve this problem by using the same code that powers the markdown text editor - a library called "prosemirror", and directly take the selected HTML from your browser to generate the final markdown, and put it into your clipboard.
+- Resolves relative links, removes unsafe links, and reduces common tracking/redirect URLs.
+- Excludes safely identifiable non-visible content.
+- Preserves normal images when they are inexpensive; summarizes low-priority image URLs when a selection would otherwise consume excessive AI context.
+- Adds a source note when links or images were materially transformed.
+- Emits Markdown tables for simple semantic tables and a readable row-list fallback for merged or irregular tables.
 
-We bundled all the code directly into the Chrome extension so your copied content is securely processed by your browser, and it works completly offline!
+All default processing happens in the browser. The extension does not fetch page content or send it to an external service.
+
+## Scope
+
+This is not reader mode, a crawler, or a full-page archival format. It converts the content the user selected. Its output is designed for immediate pasting into AI tools, notes, messages, and Markdown files.
+
+For archival workflows, future output profiles may add capture metadata, asset handling, and HTML fallbacks. The core conversion code must remain usable independently from the browser extension.
+
+## Development
+
+This project uses pnpm.
+
+```sh
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm audit --audit-level=high
+```
+
+The build writes the unpacked extension to `dist/`. Load that directory as an unpacked extension while developing.
+
+## Contributing
+
+- Keep the conversion core independent of Chrome APIs. Selection capture, keyboard commands, clipboard writes, and settings belong in browser adapters.
+- Make sanitization deterministic. Preserve meaningful visible content; only remove content with a clear safety or visibility rule.
+- Never silently discard meaningful images or structures. Use an explicit placeholder or a readable fallback when Markdown cannot represent the source faithfully.
+- Preserve source provenance whenever output is summarized or cleaned.
+- Add fixture-based regression coverage for every conversion-policy change. Tests must not require live websites.
+- Run `pnpm typecheck`, `pnpm test`, and `pnpm build` before submitting a change.
 
 ## Roadmap
-- 2024/11/13: had the idea
-- 2024/11/15: prototype development complete
-- 2024/11/19: published
 
-## TODO
-- Improve relative URLs handling
-- Allow more key combination options
-- Beautify format further with tables
+- Finish fixture-driven verification of the context-aware sanitizer.
+- Add user-selectable output profiles and settings.
+- Extract the DOM-to-Markdown core as a documented npm package.
+- Add Firefox and Safari browser adapters while keeping the conversion core shared.
 
 Made by [Mangle Kuo](https://manglekuo.com)
 
