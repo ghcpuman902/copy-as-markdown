@@ -54,6 +54,8 @@ Tier-1 GFM round-trip coverage is enforced by deterministic tests in `packages/c
 - A curated spec corpus (`spec-examples.json`, 67 included examples)
 - GitHub-only renderer fallback contracts (alerts, math, Mermaid, footnotes, emoji, mentions)
 
+Real-world trust fixtures pin **hydrated HTML selections** (MDN, W3C, Wikipedia, galleries) under `packages/converter/test/fixtures/real-world/`. Offline tests compare conversion against locked `golden.md` files so algorithm changes are judged by human-reviewed output—not the reverse. Capture and golden review use `pnpm --filter @copy-as-markdown/converter convert-fixture`; CI never fetches live pages.
+
 Run `pnpm test` in the converter package or `pnpm verify` at the repo root.
 
 ## Docs

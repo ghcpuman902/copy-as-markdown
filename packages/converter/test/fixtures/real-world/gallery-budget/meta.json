@@ -1,0 +1,18 @@
+{
+  "sourceUrl": "https://en.wikipedia.org/wiki/HTML",
+  "capturedAt": "2026-07-22",
+  "selector": "img gallery from .mw-parser-output",
+  "pageUrl": "https://en.wikipedia.org/wiki/HTML",
+  "pageTitle": "HTML",
+  "profileId": "ai-ready",
+  "maxChars": 4000,
+  "mustInclude": [
+    "[Image ",
+    "Source page:"
+  ],
+  "mustNotInclude": [
+    "data:image/"
+  ],
+  "expectSourceNote": true,
+  "expectTableFallback": false
+}

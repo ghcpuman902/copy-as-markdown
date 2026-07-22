@@ -27,3 +27,8 @@ dist.crx
 dist.pem
 clipboardToMarkdown*.zip
 *.zip
+
+# Real-world fixture convert scratch output
+packages/converter/test/fixtures/real-world/**/candidate.md
+packages/converter/test/fixtures/real-world/_review.html
+packages/converter/test/fixtures/real-world/_capture*.json

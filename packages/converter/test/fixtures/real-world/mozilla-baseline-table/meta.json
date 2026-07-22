@@ -1,0 +1,19 @@
+{
+  "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/display",
+  "capturedAt": "2026-07-22",
+  "selector": "shadowRoot table (BCD flattened to light DOM)",
+  "pageUrl": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/display",
+  "pageTitle": "display CSS property",
+  "profileId": "ai-ready",
+  "maxChars": 3000,
+  "mustInclude": [
+    "Initial value",
+    "inline"
+  ],
+  "mustNotInclude": [
+    "javascript:"
+  ],
+  "expectSourceNote": true,
+  "expectTableFallback": false,
+  "captureNote": "Flattened MDN BCD table from shadow DOM into selection.html for offline conversion"
+}

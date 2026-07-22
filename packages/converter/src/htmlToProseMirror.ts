@@ -280,6 +280,11 @@ const hasConvertibleContent = (root: HTMLElement): boolean => {
   return Boolean(root.querySelector("img, table, a, pre, code, ul, ol, li"));
 };
 
+/** Keep image omission placeholders readable; MarkdownSerializer escapes [ ] in plain text. */
+const unescapeImagePlaceholders = (markdown: string): string => {
+  return markdown.replace(/\\\[(Image \d+:[\s\S]*?)\\\]/g, "[$1]");
+};
+
 export const convertHTMLToMarkdown = async (
   htmlDOM: HTMLElement | null,
   context?: ConversionContext
@@ -305,9 +310,9 @@ export const convertHTMLToMarkdown = async (
     );
     const domParser = DOMParser.fromSchema(mySchema);
     const prosemirrorDoc = domParser.parse(root);
-    let markdownOutput = customMarkdownSerializer
-      .serialize(prosemirrorDoc, { tightLists: true })
-      .trim();
+    let markdownOutput = unescapeImagePlaceholders(
+      customMarkdownSerializer.serialize(prosemirrorDoc, { tightLists: true }).trim()
+    );
 
     const sourceNote = buildSourceNote(page, report, options.sourceNoteMode);
     if (sourceNote) {

@@ -1,0 +1,17 @@
+{
+  "sourceUrl": "https://www.w3.org/TR/WCAG22/",
+  "capturedAt": "2026-07-22",
+  "selector": "abstract/sotd/intro/notes selection",
+  "pageUrl": "https://www.w3.org/TR/WCAG22/",
+  "pageTitle": "Web Content Accessibility Guidelines (WCAG) 2.2",
+  "profileId": "ai-ready",
+  "maxChars": 22000,
+  "mustInclude": [
+    "WCAG"
+  ],
+  "mustNotInclude": [
+    "javascript:"
+  ],
+  "expectSourceNote": true,
+  "expectTableFallback": false
+}

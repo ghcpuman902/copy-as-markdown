@@ -1,0 +1,19 @@
+{
+  "sourceUrl": "https://en.wikipedia.org/wiki/HTML",
+  "capturedAt": "2026-07-22",
+  "selector": "section[0-1] from .mw-parser-output + comparison table excerpt",
+  "pageUrl": "https://en.wikipedia.org/wiki/HTML",
+  "pageTitle": "HTML",
+  "profileId": "ai-ready",
+  "maxChars": 30000,
+  "mustInclude": [
+    "HTML",
+    "Tim Berners-Lee",
+    "- Row "
+  ],
+  "mustNotInclude": [
+    "javascript:"
+  ],
+  "expectSourceNote": true,
+  "expectTableFallback": true
+}

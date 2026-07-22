@@ -1,0 +1,17 @@
+{
+  "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+  "capturedAt": "2026-07-22",
+  "selector": "awkward cut from mdn-storage selection",
+  "pageUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+  "pageTitle": "Web Storage API",
+  "profileId": "ai-ready",
+  "maxChars": 2000,
+  "mustInclude": [],
+  "mustNotInclude": [
+    "javascript:",
+    "\"null\""
+  ],
+  "expectSourceNote": true,
+  "expectTableFallback": false,
+  "captureNote": "Deliberately awkward mid-list / body-only table / dangling link fragment derived from hydrated MDN capture"
+}

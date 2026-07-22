@@ -10,8 +10,9 @@
     }
   },
   "scripts": {
-    "test": "tsx --test src/**/*.test.ts test/**/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "tsx --test src/**/*.test.ts test/**/*.test.ts test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "convert-fixture": "tsx scripts/convert-fixture.ts"
   },
   "dependencies": {
     "prosemirror-markdown": "^1.13.5",

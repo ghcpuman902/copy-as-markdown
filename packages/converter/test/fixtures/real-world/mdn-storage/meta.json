@@ -1,0 +1,19 @@
+{
+  "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+  "capturedAt": "2026-07-22",
+  "selector": "main#content",
+  "pageUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+  "pageTitle": "Web Storage API",
+  "profileId": "ai-ready",
+  "maxChars": 13000,
+  "mustInclude": [
+    "Web Storage",
+    "localStorage"
+  ],
+  "mustNotInclude": [
+    "javascript:",
+    "Skip to"
+  ],
+  "expectSourceNote": true,
+  "expectTableFallback": false
+}
