@@ -1,60 +1,58 @@
 # Copy as Markdown
 
-Select web content, press <kbd>Alt</kbd>+<kbd>C</kbd>, then paste structured Markdown anywhere. The extension preserves useful document semantics—headings, links, lists, code, images, and tables—while keeping conversion local to the browser.
+Select web content, press <kbd>Option</kbd>/<kbd>Alt</kbd>+<kbd>C</kbd> (configurable), then paste structured Markdown anywhere. The extension preserves useful document semantics—headings, links, lists, code, images, and tables—while keeping conversion local to the browser.
 
 ## Why
 
 Browser copy normally places plain text and rich HTML on the clipboard. Many AI chat inputs and other plaintext destinations accept only the plain-text representation, losing link destinations, table relationships, headings, and image descriptions.
 
-Copy as Markdown is a selection-first bridge: the user chooses the relevant fragment and the extension turns its live DOM structure into portable Markdown. This is especially useful for private or authenticated pages, dynamic application state, a single section of a long page, and contexts where sharing a URL or screenshot is insufficient.
+Copy as Markdown is a selection-first bridge: the user chooses the relevant fragment and the extension turns its live DOM structure into portable Markdown.
+
+## Workspace layout
+
+```text
+apps/extension/          WXT Manifest V3 extension (Chrome, Firefox, Safari builds)
+packages/converter/      Private, browser-API-free DOM → Markdown converter
+```
+
+The converter package stays `private: true` in this repository. Publishing it to npm is intentionally out of scope here.
 
 ## Context-aware conversion
 
-The converter intentionally optimizes for useful context, rather than blindly reproducing every byte of a page:
-
-- Resolves relative links, removes unsafe links, and reduces common tracking/redirect URLs.
+- Resolves relative links, removes unsafe links, and (in AI-ready mode) reduces common tracking/redirect URLs.
 - Excludes safely identifiable non-visible content.
-- Preserves normal images when they are inexpensive; summarizes low-priority image URLs when a selection would otherwise consume excessive AI context.
-- Adds a source note when links or images were materially transformed.
+- Preserves normal images when inexpensive; summarizes low-priority image URLs when a selection would otherwise consume excessive AI context.
+- Adds a source note when links or images were materially transformed (or always, in referenced mode).
 - Emits Markdown tables for simple semantic tables and a readable row-list fallback for merged or irregular tables.
-
-All default processing happens in the browser. The extension does not fetch page content or send it to an external service.
 
 ## Scope
 
-This is not reader mode, a crawler, or a full-page archival format. It converts the content the user selected. Its output is designed for immediate pasting into AI tools, notes, messages, and Markdown files.
-
-For archival workflows, future output profiles may add capture metadata, asset handling, and HTML fallbacks. The core conversion code must remain usable independently from the browser extension.
+This is not reader mode, a crawler, or a full-page archival format. It converts the content the user selected.
 
 ## Development
 
-This project uses pnpm.
-
 ```sh
 pnpm install
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm audit --audit-level=high
+pnpm verify                 # typecheck + unit tests + Chrome build
+pnpm test:e2e               # fixture / manifest smoke tests
+pnpm build:chrome
+pnpm build:firefox          # Firefox MV3
+pnpm build:safari           # Safari MV3 package only — support is gated
+pnpm lint                   # Firefox web-ext lint
+pnpm package:all            # Chrome + Firefox zips
 ```
 
-The build writes the unpacked extension to `dist/`. Load that directory as an unpacked extension while developing.
+Load the unpacked build from `apps/extension/.output/chrome-mv3` (or `firefox-mv3` / `safari-mv3`).
 
-## Contributing
+Open the options page to configure conversion profiles, image/link handling, source notes, and page vs browser-managed shortcuts.
 
-- Keep the conversion core independent of Chrome APIs. Selection capture, keyboard commands, clipboard writes, and settings belong in browser adapters.
-- Make sanitization deterministic. Preserve meaningful visible content; only remove content with a clear safety or visibility rule.
-- Never silently discard meaningful images or structures. Use an explicit placeholder or a readable fallback when Markdown cannot represent the source faithfully.
-- Preserve source provenance whenever output is summarized or cleaned.
-- Add fixture-based regression coverage for every conversion-policy change. Tests must not require live websites.
-- Run `pnpm typecheck`, `pnpm test`, and `pnpm build` before submitting a change.
+## Docs
 
-## Roadmap
-
-- Finish fixture-driven verification of the context-aware sanitizer.
-- Add user-selectable output profiles and settings.
-- Extract the DOM-to-Markdown core as a documented npm package.
-- Add Firefox and Safari browser adapters while keeping the conversion core shared.
+- [CONTRIBUTING.md](./CONTRIBUTING.md)
+- [docs/settings.md](./docs/settings.md)
+- [docs/browser-support.md](./docs/browser-support.md)
+- [docs/releasing.md](./docs/releasing.md)
+- [docs/safari-smoke.md](./docs/safari-smoke.md)
+- [SOURCE_CODE_REVIEW.md](./SOURCE_CODE_REVIEW.md) (Firefox AMO)
 
 Made by [Mangle Kuo](https://manglekuo.com)
-

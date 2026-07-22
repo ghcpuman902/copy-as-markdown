@@ -1,0 +1,102 @@
+name: Publish release artifacts
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:all
+      - run: pnpm build:safari
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-packages
+          path: |
+            apps/extension/.output/*-mv3.zip
+            apps/extension/.output/chrome-mv3
+            apps/extension/.output/firefox-mv3
+            apps/extension/.output/safari-mv3
+      - name: Attach zips to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(apps/extension/.output/*.zip)
+          if [ ${#files[@]} -gt 0 ]; then
+            gh release upload "${{ github.event.release.tag_name }}" "${files[@]}" --clobber
+          fi
+
+  chrome-web-store:
+    needs: package
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-packages
+          path: artifacts
+      - name: Submit to Chrome Web Store (API v2)
+        env:
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          # First submission must be manual. Set to "true" only after that.
+          CWS_ENABLE_SUBMIT: ${{ vars.CWS_ENABLE_SUBMIT }}
+          CWS_PUBLISH_TYPE: STAGED_PUBLISH
+        run: |
+          if [ "${CWS_ENABLE_SUBMIT}" != "true" ]; then
+            echo "Chrome Web Store auto-submit disabled. Upload the Chrome zip manually for the first listing."
+            exit 0
+          fi
+          node scripts/publish-chrome-web-store.mjs
+
+  firefox-amo:
+    needs: package
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: firefox-amo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-packages
+          path: artifacts
+      - name: Submit to AMO (gated)
+        env:
+          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+          AMO_ENABLE_SUBMIT: ${{ vars.AMO_ENABLE_SUBMIT }}
+        run: |
+          if [ "${AMO_ENABLE_SUBMIT}" != "true" ]; then
+            echo "AMO auto-submit disabled. Complete the first listing manually with SOURCE_CODE_REVIEW.md."
+            exit 0
+          fi
+          pnpm --filter @copy-as-markdown/extension exec web-ext sign \
+            --source-dir artifacts/firefox-mv3 \
+            --channel listed \
+            --api-key "$AMO_API_KEY" \
+            --api-secret "$AMO_API_SECRET"

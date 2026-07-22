@@ -1,52 +1,40 @@
 {
-  "name": "copyAsMarkdown",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "copy-as-markdown",
+  "version": "0.1.0",
+  "private": true,
   "type": "module",
   "packageManager": "pnpm@10.34.3",
   "scripts": {
-    "build": "tsup --config tsup.config.ts",
-    "postbuild": "node copyImages.js",
-    "test": "tsx --test src/**/*.test.ts",
-    "typecheck": "tsc --noEmit",
-    "verify": "pnpm typecheck && pnpm test && pnpm build",
-    "audit": "pnpm audit --audit-level=high",
-    "release:check": "pnpm verify && pnpm audit --audit-level=high && pnpm pack --dry-run",
-    "prepack": "pnpm verify"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "chrome-types": "^0.1.435",
-    "prosemirror-markdown": "^1.13.5",
-    "prosemirror-model": "^1.25.11",
-    "prosemirror-schema-basic": "^1.2.4",
-    "prosemirror-schema-list": "^1.5.1",
-    "prosemirror-tables": "^1.8.5"
-  },
-  "devDependencies": {
-    "@types/chrome": "^0.2.2",
-    "@types/node": "^26.1.1",
-    "esbuild": "^0.28.1",
-    "happy-dom": "^20.0.10",
-    "tsx": "^4.20.5",
-    "tsup": "^8.5.1",
-    "typescript": "^7.0.2"
+    "dev:chrome": "pnpm --filter @copy-as-markdown/extension dev",
+    "dev:firefox": "pnpm --filter @copy-as-markdown/extension dev -b firefox",
+    "build": "pnpm -r build",
+    "build:chrome": "pnpm --filter @copy-as-markdown/extension build -b chrome",
+    "build:firefox": "pnpm --filter @copy-as-markdown/extension build -b firefox --mv3",
+    "build:safari": "pnpm --filter @copy-as-markdown/extension build -b safari --mv3",
+    "zip:chrome": "pnpm --filter @copy-as-markdown/extension zip",
+    "zip:firefox": "pnpm --filter @copy-as-markdown/extension zip -b firefox --mv3",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @copy-as-markdown/extension test:e2e",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter @copy-as-markdown/extension lint:firefox",
+    "verify": "pnpm typecheck && pnpm test && pnpm build:chrome",
+    "package:all": "pnpm build:chrome && pnpm build:firefox && pnpm zip:chrome && pnpm zip:firefox"
   },
   "pnpm": {
     "overrides": {
-      "brace-expansion": ">=2.1.2",
       "esbuild": ">=0.28.1",
       "glob": ">=10.5.0",
       "linkify-it": "^5.0.2",
       "markdown-it": ">=14.2.0",
-      "minimatch": ">=9.0.7",
       "nanoid": ">=3.3.8",
       "picomatch": ">=4.0.4",
       "postcss": ">=8.5.10",
-      "rollup": ">=4.59.0"
-    }
+      "rollup": ">=4.59.0",
+      "tar": ">=7.5.18",
+      "tmp": ">=0.2.6",
+      "adm-zip": ">=0.6.0",
+      "shell-quote": ">=1.9.0"
+    },
+    "onlyBuiltDependencies": ["esbuild"]
   }
 }

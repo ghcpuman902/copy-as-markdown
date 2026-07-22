@@ -7,6 +7,8 @@ yarn-error.log
 # Build output
 dist/
 build/
+.output/
+.wxt/
 
 # Environment variables
 .env
@@ -20,7 +22,8 @@ build/
 *.swo
 .DS_Store
 
+# Extension packaging
 dist.crx
 dist.pem
-
 clipboardToMarkdown*.zip
+*.zip

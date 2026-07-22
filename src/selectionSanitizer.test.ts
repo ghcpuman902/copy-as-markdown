@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Window } from "happy-dom";
+import { resolveConversionOptions } from "./conversionOptions";
 import {
   buildImagePlaceholder,
   buildSourceNote,
@@ -17,6 +19,8 @@ import {
 import { sanitizeHref, truncateUrlForDisplay } from "./urlUtils";
 import { convertHTMLToMarkdown } from "./htmlToProseMirror";
 
+const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "test", "fixtures");
+
 const createDocument = (
   html: string,
   url = "https://www.amazon.co.uk/s?k=test"
@@ -30,7 +34,7 @@ const createDocument = (
 };
 
 const readFixture = (name: string): string => {
-  return readFileSync(join(process.cwd(), "test", "fixtures", name), "utf8");
+  return readFileSync(join(FIXTURE_DIR, name), "utf8");
 };
 
 const makeImage = (overrides: Partial<ImageMetadata> & Pick<ImageMetadata, "index" | "src">): ImageMetadata => ({
@@ -380,5 +384,94 @@ describe("convertHTMLToMarkdown", () => {
     assert.match(codeResult.markdown, /`localStorage\.setItem\(\)`/);
     assert.match(codeResult.markdown, /```\nconst saveDraft/);
     assert.match(codeResult.markdown, /Keep intentional code indentation unchanged/);
+  });
+
+  it("appends a source note when only links are cleaned", async () => {
+    const { root } = createDocument(`
+      <div>
+        <p>See the <a href="/docs/guide?utm_source=test">guide</a>.</p>
+      </div>
+    `);
+
+    const result = await convertHTMLToMarkdown(root, {
+      pageUrl: "https://example.org/page",
+      pageTitle: "Guide page",
+    });
+
+    assert.ok(result);
+    assert.equal(result.report.linksCleaned, true);
+    assert.match(result.markdown, /Source page: \[Guide page\]\(https:\/\/example.org\/page\)/);
+    assert.match(result.markdown, /Some links were cleaned/);
+  });
+
+  it("keeps figure captions from the article fixture", async () => {
+    const { root } = createDocument(
+      readFixture("article-with-structure.html"),
+      "https://example.org/docs/guides/storage.html"
+    );
+
+    const result = await convertHTMLToMarkdown(root, {
+      pageUrl: "https://example.org/docs/guides/storage.html",
+      pageTitle: "Browser storage",
+    });
+
+    assert.ok(result);
+    assert.match(result.markdown, /Draft data moves from the page to local storage/);
+  });
+
+  it("supports faithful and referenced conversion profiles", async () => {
+    const tracking = "/dp/B0EXAMPLE?qid=123&keywords=cable&ref=sr_1_1";
+    const html = `
+      <div>
+        <p>Product copy</p>
+        <a href="${tracking}">Product</a>
+        <img src="https://cdn.example.com/product.jpg?pad=${"x".repeat(100)}" alt="Product photo" width="200" height="200" />
+      </div>
+    `;
+
+    const { root: faithfulRoot } = createDocument(html, "https://www.amazon.co.uk/s?k=test");
+    const faithful = await convertHTMLToMarkdown(faithfulRoot, {
+      pageUrl: "https://www.amazon.co.uk/s?k=test",
+      pageTitle: "Search",
+      options: { profileId: "faithful" },
+    });
+
+    assert.ok(faithful);
+    assert.match(faithful.markdown, /qid=123/);
+    assert.match(faithful.markdown, /!\[Product photo\]\(https:\/\/cdn\.example\.com\/product\.jpg/);
+
+    const { root: referencedRoot } = createDocument(`
+      <div><p>Plain paragraph with no links or images.</p></div>
+    `);
+    const referenced = await convertHTMLToMarkdown(referencedRoot, {
+      pageUrl: "https://example.org/note",
+      pageTitle: "Note",
+      options: { profileId: "referenced" },
+    });
+
+    assert.ok(referenced);
+    assert.match(referenced.markdown, /Source page: \[Note\]\(https:\/\/example.org\/note\)/);
+    assert.match(referenced.markdown, /Copied from the selected page content/);
+  });
+});
+
+describe("conversion profiles", () => {
+  it("resolves ai-ready defaults that match current behavior", () => {
+    const options = resolveConversionOptions();
+    assert.equal(options.profileId, "ai-ready");
+    assert.equal(options.imageMode, "auto");
+    assert.equal(options.linkMode, "clean");
+    assert.equal(options.sourceNoteMode, "when-needed");
+    assert.equal(options.removeHiddenContent, true);
+  });
+
+  it("allows overrides on top of a profile", () => {
+    const options = resolveConversionOptions({
+      profileId: "faithful",
+      imageMode: "describe-only",
+    });
+    assert.equal(options.profileId, "faithful");
+    assert.equal(options.imageMode, "describe-only");
+    assert.equal(options.linkMode, "preserve-safe");
   });
 });

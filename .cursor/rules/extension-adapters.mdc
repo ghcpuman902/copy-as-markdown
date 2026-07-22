@@ -1,0 +1,22 @@
+---
+description: Extension adapter and shortcut conventions for the WXT app
+globs:
+  - apps/extension/**/*
+alwaysApply: false
+---
+
+# Extension adapter conventions
+
+- Put browser-facing code under `apps/extension/src/browser`. Prefer narrow adapters (platform, storage, commands, messaging, clipboard, runtime capabilities).
+- Feature-detect `browser.*` APIs before calling them. WXT types are not a runtime guarantee.
+- Defaults for settings must preserve current AI-ready + Option/Alt+C behavior. Migrate through `migrateSettings`.
+- Match page shortcuts with `KeyboardEvent.code`, not `key`. Ignore IME composition, key repeat, and editable targets.
+- Require explicit confirmation before overriding Cmd/Ctrl+C unless the user opts in.
+- Keep one deduplicated `copySelection` path for page keys and background commands.
+- Write clipboard text from the content script on Chromium/Firefox when possible. On Safari, convert in the content script and write from the extension context (`writeClipboardText` message) because content-script `clipboardWrite` is not honored.
+- Prefer `storage.sync` with `storage.local` fallback; on Safari prefer local and label settings as device-local.
+- Use the `tab` argument from `commands.onCommand` when present instead of re-querying.
+- Options UI should stay accessible: labels, legends, `aria-live` status, keyboard-activatable buttons, Tailwind utility classes.
+- Firefox Gecko ID is `copy-as-markdown@manglekuo.com`. Do not rotate it casually.
+- Safari: document-only support claims after `docs/safari-smoke.md` passes.
+- Manifest command descriptions should say “Copy selection as Markdown,” not hardcode a specific key chord users may remap.

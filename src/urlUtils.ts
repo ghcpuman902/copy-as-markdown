@@ -138,7 +138,13 @@ const unwrapRedirectTarget = (url: URL, baseUrl: string): string | null => {
   return null;
 };
 
-export const sanitizeHref = (rawHref: string, baseUrl: string): UrlSanitizeResult => {
+export type SanitizeHrefMode = "clean" | "preserve-safe";
+
+export const sanitizeHref = (
+  rawHref: string,
+  baseUrl: string,
+  mode: SanitizeHrefMode = "clean"
+): UrlSanitizeResult => {
   const trimmed = rawHref.trim();
 
   if (!trimmed || trimmed === "#" || /^#+$/.test(trimmed)) {
@@ -167,9 +173,17 @@ export const sanitizeHref = (rawHref: string, baseUrl: string): UrlSanitizeResul
       return { href: null, changed: true, reason: "unsafe" };
     }
 
+    if (mode === "preserve-safe") {
+      return {
+        href: parsed.toString(),
+        changed,
+        reason,
+      };
+    }
+
     const unwrapped = unwrapRedirectTarget(parsed, baseUrl);
     if (unwrapped) {
-      const cleaned = sanitizeHref(unwrapped, baseUrl);
+      const cleaned = sanitizeHref(unwrapped, baseUrl, mode);
       return {
         href: cleaned.href,
         changed: true,

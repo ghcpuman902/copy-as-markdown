@@ -8,6 +8,10 @@ import {
 } from "prosemirror-markdown";
 import { tableNodes } from "prosemirror-tables";
 import {
+  resolveConversionOptions,
+  type ConversionOptions,
+} from "./conversionOptions";
+import {
   buildSourceNote,
   sanitizeSelection,
   type PageContext,
@@ -16,6 +20,7 @@ import {
 
 export type ConversionContext = PageContext & {
   imageSizes?: Map<HTMLImageElement, { width: number; height: number }>;
+  options?: ConversionOptions;
 };
 
 export type ConversionResult = {
@@ -208,13 +213,19 @@ export const convertHTMLToMarkdown = async (
       pageUrl: context?.pageUrl || "about:blank",
       pageTitle: context?.pageTitle || "",
     };
+    const options = resolveConversionOptions(context?.options);
 
-    const { root, report } = sanitizeSelection(htmlDOM, page, context?.imageSizes);
+    const { root, report } = sanitizeSelection(
+      htmlDOM,
+      page,
+      context?.imageSizes,
+      options
+    );
     const domParser = DOMParser.fromSchema(mySchema);
     const prosemirrorDoc = domParser.parse(root);
     let markdownOutput = customMarkdownSerializer.serialize(prosemirrorDoc).trim();
 
-    const sourceNote = buildSourceNote(page, report);
+    const sourceNote = buildSourceNote(page, report, options.sourceNoteMode);
     if (sourceNote) {
       markdownOutput = `${markdownOutput}\n\n${sourceNote}`;
     }

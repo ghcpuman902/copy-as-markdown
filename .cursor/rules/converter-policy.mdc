@@ -1,0 +1,16 @@
+---
+description: Converter package policy for sanitization and profiles
+globs:
+  - packages/converter/**/*
+alwaysApply: false
+---
+
+# Converter policy conventions
+
+- Keep `@copy-as-markdown/converter` free of `browser` / `chrome` APIs and extension messaging.
+- Package remains `private: true`; npm publish is out of scope for this repo.
+- Parameterize behavior via `ConversionOptions` / profiles (`ai-ready`, `faithful`, `referenced`).
+- Default profile semantics must stay compatible with AI-ready cleaning and source-note rules.
+- Lossy transforms (link cleaning, image summarization) must be able to surface provenance via source notes.
+- Unsafe schemes and non-visible content stay removed even in faithful mode.
+- Cover policy changes with fixture-based tests using paths from `import.meta.url`.

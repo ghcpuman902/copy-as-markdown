@@ -1,9 +1,15 @@
 import {
+  resolveConversionOptions,
+  type ConversionOptions,
+  type ResolvedConversionOptions,
+} from "./conversionOptions";
+import {
   estimateImageMarkdownCost,
   isNavigableHttpUrl,
   resolveUrl,
   sanitizeHref,
   truncateUrlForDisplay,
+  type SanitizeHrefMode,
 } from "./urlUtils";
 
 export type PageContext = {
@@ -87,7 +93,8 @@ const scoreImage = (image: ImageMetadata): number => {
 
 export const decideImagePolicy = (
   images: ImageMetadata[],
-  textLength: number
+  textLength: number,
+  imageMode: ResolvedConversionOptions["imageMode"] = "auto"
 ): ImagePolicyDecision => {
   const budget = computeImageBudget(textLength);
   const keepFull = images.map(() => false);
@@ -103,6 +110,33 @@ export const decideImagePolicy = (
   }
 
   const meaningful = images.filter((image) => !image.isDecorative);
+
+  if (imageMode === "describe-only") {
+    return {
+      keepFull,
+      budget,
+      keptCount: 0,
+      summarizedCount: meaningful.length,
+      removedCount: images.length - meaningful.length,
+    };
+  }
+
+  if (imageMode === "keep-safe-urls") {
+    let keptCount = 0;
+    for (const image of meaningful) {
+      if (image.cost <= SINGLE_IMAGE_HARD_CEILING) {
+        keepFull[image.index] = true;
+        keptCount += 1;
+      }
+    }
+    return {
+      keepFull,
+      budget,
+      keptCount,
+      summarizedCount: meaningful.length - keptCount,
+      removedCount: images.length - meaningful.length,
+    };
+  }
 
   if (meaningful.length === 1) {
     const only = meaningful[0];
@@ -192,9 +226,13 @@ export const buildImagePlaceholder = (
 
 export const buildSourceNote = (
   page: PageContext,
-  report: SanitizeReport
+  report: SanitizeReport,
+  sourceNoteMode: ResolvedConversionOptions["sourceNoteMode"] = "when-needed"
 ): string | null => {
-  if (!report.sourceNoteNeeded) {
+  const shouldInclude =
+    sourceNoteMode === "always" || report.sourceNoteNeeded;
+
+  if (!shouldInclude) {
     return null;
   }
 
@@ -209,6 +247,8 @@ export const buildSourceNote = (
     lines.push(
       "Some links were cleaned or resolved against the source page for readability."
     );
+  } else if (sourceNoteMode === "always") {
+    lines.push("Copied from the selected page content.");
   }
 
   return lines.join("\n");
@@ -410,13 +450,17 @@ const replaceImageWithText = (image: HTMLImageElement, text: string): void => {
   image.replaceWith(textNode);
 };
 
-const sanitizeAnchors = (root: HTMLElement, baseUrl: string): boolean => {
+const sanitizeAnchors = (
+  root: HTMLElement,
+  baseUrl: string,
+  linkMode: SanitizeHrefMode
+): boolean => {
   let changed = false;
   const anchors = [...root.querySelectorAll("a[href]")];
 
   for (const anchor of anchors) {
     const rawHref = anchor.getAttribute("href") || "";
-    const result = sanitizeHref(rawHref, baseUrl);
+    const result = sanitizeHref(rawHref, baseUrl, linkMode);
 
     if (!result.href) {
       unwrapElement(anchor);
@@ -495,23 +539,31 @@ const measureNonImageTextLength = (root: HTMLElement): number => {
 export const sanitizeSelection = (
   root: HTMLElement,
   page: PageContext,
-  sizeMetadata?: Map<HTMLImageElement, { width: number; height: number }>
+  sizeMetadata?: Map<HTMLImageElement, { width: number; height: number }>,
+  conversionOptions?: ConversionOptions
 ): SanitizeResult => {
+  const options = resolveConversionOptions(conversionOptions);
   const report = createEmptyReport();
 
-  report.hiddenRemoved = removeHiddenElements(root);
-  report.linksCleaned = sanitizeAnchors(root, page.pageUrl);
+  if (options.removeHiddenContent) {
+    report.hiddenRemoved = removeHiddenElements(root);
+  }
+
+  report.linksCleaned = sanitizeAnchors(root, page.pageUrl, options.linkMode);
 
   const images = collectImageMetadata(root, page.pageUrl, sizeMetadata);
   const textLength = measureNonImageTextLength(root);
-  const decision = decideImagePolicy(images, textLength);
+  const decision = decideImagePolicy(images, textLength, options.imageMode);
   const imageReport = applyImagePolicy(root, images, decision);
 
   report.keptImageCount = imageReport.keptImageCount;
   report.summarizedImageCount = imageReport.summarizedImageCount;
   report.removedImageCount = imageReport.removedImageCount;
   report.imagesSummarized = imageReport.imagesSummarized;
-  report.sourceNoteNeeded = report.imagesSummarized || report.linksCleaned;
+  report.sourceNoteNeeded =
+    report.imagesSummarized ||
+    report.linksCleaned ||
+    options.sourceNoteMode === "always";
 
   return { root, report };
 };

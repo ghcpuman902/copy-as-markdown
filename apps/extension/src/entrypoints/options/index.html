@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Copy as Markdown — Options</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="mx-auto max-w-xl px-4 py-8 text-base leading-relaxed text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <h1 class="mb-1 text-2xl font-semibold">Copy as Markdown</h1>
+    <p class="mb-6 text-sm text-zinc-600 dark:text-zinc-400">
+      Choose how selected page content becomes Markdown. Conversion stays local in your browser.
+    </p>
+    <p id="settingsPersistence" class="mb-6 text-sm text-zinc-600 dark:text-zinc-400"></p>
+
+    <h2 class="mb-3 mt-8 text-lg font-semibold">Conversion</h2>
+    <div class="grid gap-4">
+      <div class="grid gap-1">
+        <label class="text-sm font-medium" for="profileId">Output profile</label>
+        <select
+          id="profileId"
+          aria-describedby="profileHelp"
+          class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          <option value="ai-ready">AI-ready (default)</option>
+          <option value="faithful">Faithful Markdown</option>
+          <option value="referenced">Referenced clip</option>
+        </select>
+        <p id="profileHelp" class="text-sm text-zinc-600 dark:text-zinc-400">
+          AI-ready cleans noisy links and budgets images. Faithful keeps more original URLs and images.
+          Referenced always cites the source page.
+        </p>
+      </div>
+
+      <div class="grid gap-1">
+        <label class="text-sm font-medium" for="imageMode">Image handling</label>
+        <select id="imageMode" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+          <option value="">Use profile default</option>
+          <option value="auto">Auto budget</option>
+          <option value="keep-safe-urls">Keep safe image URLs</option>
+          <option value="describe-only">Describe only</option>
+        </select>
+      </div>
+
+      <div class="grid gap-1">
+        <label class="text-sm font-medium" for="linkMode">Link handling</label>
+        <select id="linkMode" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+          <option value="">Use profile default</option>
+          <option value="clean">Clean tracking and redirects</option>
+          <option value="preserve-safe">Preserve safe URLs</option>
+        </select>
+      </div>
+
+      <div class="grid gap-1">
+        <label class="text-sm font-medium" for="sourceNoteMode">Source note</label>
+        <select id="sourceNoteMode" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+          <option value="">Use profile default</option>
+          <option value="when-needed">When content is cleaned or summarized</option>
+          <option value="always">Always include</option>
+        </select>
+      </div>
+    </div>
+
+    <h2 class="mb-3 mt-8 text-lg font-semibold">Shortcut</h2>
+    <fieldset class="mb-4 rounded-lg border border-zinc-300 p-4 dark:border-zinc-700">
+      <legend class="px-1 text-sm font-medium">Shortcut mode</legend>
+      <div class="grid gap-2">
+        <label class="flex items-center gap-2 text-sm">
+          <input type="radio" name="shortcutMode" value="page" />
+          Page shortcut (configurable here)
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="radio" name="shortcutMode" value="browser-managed" />
+          Browser-managed shortcut
+        </label>
+      </div>
+    </fieldset>
+
+    <p class="text-sm">
+      Current page shortcut:
+      <span id="currentShortcut" class="font-semibold">Option+C</span>
+    </p>
+    <p class="mb-4 text-sm text-zinc-600 dark:text-zinc-400" id="browserCommandStatus">
+      Browser command: loading…
+    </p>
+
+    <div id="pageShortcutControls" class="grid gap-4">
+      <div class="grid gap-1" id="macModifierRow">
+        <label class="text-sm font-medium" for="macModifier">macOS modifier</label>
+        <select id="macModifier" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+          <option value="option">Option</option>
+          <option value="control">Control</option>
+        </select>
+      </div>
+      <div class="grid gap-1" id="windowsModifierRow">
+        <label class="text-sm font-medium" for="windowsModifier">Windows modifier</label>
+        <select id="windowsModifier" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+          <option value="alt">Alt</option>
+          <option value="control">Control</option>
+        </select>
+      </div>
+      <div class="grid gap-1" id="linuxModifierRow">
+        <label class="text-sm font-medium" for="linuxModifier">Linux modifier</label>
+        <select id="linuxModifier" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+          <option value="alt">Alt</option>
+          <option value="control">Control</option>
+        </select>
+      </div>
+      <div class="grid gap-1">
+        <label class="text-sm font-medium" for="keyCode">Key</label>
+        <select id="keyCode" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"></select>
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" id="requireShift" />
+        Also require Shift
+      </label>
+      <div class="rounded-lg bg-amber-500/15 p-3">
+        <label class="flex items-start gap-2 text-sm">
+          <input class="mt-1" type="checkbox" id="allowStandardCopyOverride" />
+          <span>
+            Allow overriding the normal copy shortcut (Cmd/Ctrl+C) if configured
+            <span class="mt-1 block text-zinc-600 dark:text-zinc-400">
+              Off by default. Normal copy shortcuts are intentionally avoided unless you opt in.
+            </span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-2">
+      <button
+        type="button"
+        id="openBrowserShortcuts"
+        class="w-fit rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+        tabindex="0"
+        aria-label="Open browser shortcut settings"
+      >
+        Open browser shortcut settings
+      </button>
+      <p class="text-sm text-zinc-600 dark:text-zinc-400">
+        Chrome and Safari cannot change their native extension shortcuts from this page. Firefox can
+        update them when available.
+      </p>
+    </div>
+
+    <p class="mt-4 min-h-5 text-sm text-green-700 dark:text-green-400" id="status" role="status" aria-live="polite"></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
