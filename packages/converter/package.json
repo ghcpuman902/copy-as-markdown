@@ -24,7 +24,7 @@
   "devDependencies": {
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^26.1.1",
-    "happy-dom": "^20.0.10",
+    "happy-dom": "^21.0.4",
     "markdown-it": "^14.3.0",
     "markdown-it-github-alerts": "^1.0.1",
     "markdown-it-multimd-table": "^4.2.3",

@@ -23,7 +23,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.11",
     "@types/node": "^26.1.1",
-    "happy-dom": "^20.11.0",
+    "happy-dom": "^21.0.4",
     "tailwindcss": "^4.1.11",
     "tsx": "^4.20.5",
     "typescript": "^7.0.2",
